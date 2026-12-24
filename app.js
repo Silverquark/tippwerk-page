@@ -382,22 +382,13 @@ demo.onpointermove=e=>{
     wantsNeural=true
     if(ready)worker.postMessage({neural:true})
     hideBubble(gesture)
+    // As in the app: no suggestions until the finger lifts.
+    demo.classList.remove('correcting')
+    suggestions(demo,[])
   }
   if(!gesture.swiping)return
   gesture.key.classList.remove('pressed')
   demo.querySelector('.trail path').setAttribute('d','M'+points.slice(-32).join(' L'))
-  if(!swipeReady){
-    suggestions(demo,recognize(points))
-  }else if(!gesture.query){
-    const active=gesture
-    active.query=true
-    dictionary(beforeCursor(),'',sample(points),true).then(results=>{
-      active.query=false
-      if(gesture!==active)return
-      const words=results.map(x=>swipeCase(x.word,upper))
-      suggestions(demo,words.length?words:recognize(points))
-    })
-  }
 }
 demo.onpointerup=e=>{
   if(gesture?.id!==e.pointerId)return
@@ -425,10 +416,12 @@ demo.onpointerup=e=>{
 }
 demo.onlostpointercapture=e=>{
   if(gesture?.id!==e.pointerId)return
+  const {swiping}=gesture
   hideBubble(gesture)
   demo.classList.remove('tracking')
   gesture=null
   demo.querySelector('.trail path').removeAttribute('d')
+  if(swiping)predict()
 }
 demo.onclick=e=>{
   const key=e.target.closest('button')

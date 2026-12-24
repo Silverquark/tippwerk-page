@@ -10,7 +10,7 @@ async function test(browserType){
     page.on('pageerror',err=>errors.push(err.message))
     const local=!process.argv[2]
     if(local)await page.route('https://demo.test/**',r=>r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}))
-    await page.goto((process.argv[2]||'https://demo.test/')+'index.html?v=9')
+    await page.goto((process.argv[2]||'https://demo.test/')+'index.html?v=10')
     await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
     const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
     const text=page.locator('#note')
@@ -23,6 +23,9 @@ async function test(browserType){
       await page.mouse.move(...pts[0])
       await page.mouse.down()
       for(const [x,y] of pts.slice(1))await page.mouse.move(x,y,{steps:7})
+      assert.equal(await page.evaluate(()=>gesture.swiping),true)
+      await page.waitForTimeout(100)
+      assert.deepEqual(await page.evaluate(()=>[...demo.querySelectorAll('.strip button')].map(b=>b.dataset.word)),['','',''])
       await page.mouse.up()
     }
     const clear=()=>page.locator('#clear').tap()
@@ -36,7 +39,7 @@ async function test(browserType){
     await page.waitForFunction(()=>swipeReady&&stage==='neural',null,{timeout:60000})
     for(const [prefix,word,expected,offset] of [
       ['Ich ','bin','Ich bin ',0],['Ich ','bin','Ich bin ',6],
-      ['In ','berlin','In Berlin ',0],['Ich ','habe','Ich habe ',0],
+      ['In ','berlin','In Berlin ',0],['Ich ','habe','Ich habe ',0],['Das ','ist','Das ist ',0],
       ['Mein ','computer','Mein Computer ',0],['Ein ','kaffee','Ein Kaffee ',0]
     ]){
       await enter(prefix)
