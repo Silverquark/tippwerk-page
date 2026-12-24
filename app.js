@@ -18,7 +18,7 @@ const globe=svg('<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4"
 const initial=['Hallo','Ich','Ja']
 const centers={}
 function suggestions(board,words){
-  board.querySelectorAll('.strip button').forEach((el,i)=>el.textContent=words[i])
+  board.querySelectorAll('.strip button').forEach((el,i)=>el.textContent=words[i]||'')
 }
 function draw(board,upper=true,symbols=false){
   board.innerHTML='<div class="strip"><button></button><button></button><button></button>'+svg('<path stroke-width="2.8" d="m8 4 8 8-8 8"/>')+'</div><div class="pad"></div><div class="base">'+globe+mic+'</div>'
@@ -35,23 +35,45 @@ function draw(board,upper=true,symbols=false){
     else el.textContent=label
     pad.append(el)
   }
-  const rows=symbols?['1234567890','-/:;()€&@"','.,?!#+=']:['qwertzuiopü','asdfghjklöä','yxcvbnm']
-  rows.forEach((letters,r)=>{
-    const step=letters.length===10?39.6:36
-    ;[...letters].forEach((letter,i)=>{
-      const x=(r===2?78:6)+step*i
-      key(upper?letter.toUpperCase():letter,x,r,step-6)
-      if(!symbols) centers[letter]=[x+15,26+54*r]
+  if(symbols){
+    const rows=symbols===2?['[]{}#%^*+=','_\\|~<>$£¥•']:['1234567890','-/:;()€&@"']
+    const hints=symbols===2?['    №‰√×±≠','   ≈≤≥€  ◦']:['¹²³⁴⅝ ⅞  °','–\\    $§ ”']
+    function symbol(label,x,row,w,hint){
+      key(label,x,row,w)
+      const el=pad.lastChild
+      el.textContent=label
+      if(hint?.trim()){
+        const small=document.createElement('small')
+        small.textContent=hint
+        el.dataset.hint=hint
+        el.append(small)
+      }
+    }
+    rows.forEach((letters,r)=>[...letters].forEach((label,i)=>symbol(label,6+39.6*i,r,33.6,hints[r][i])))
+    key(symbols===2?'123':'#+=',6,2,53.4,'special')
+    ;[...".,?!'"].forEach((label,i)=>symbol(label,65.4+i*55.44,2,49.44,'… ¿¡‘'[i]))
+    key('⌫',342.6,2,53.4,'special')
+    key('ABC',6,3,53.4,'special')
+    key('☺',65.4,3,37.56,'special')
+    key('Deutsch',108.96,3,223.2,'space')
+    key('↵',338.16,3,57.84,'enter special')
+  }else{
+    ;['qwertzuiopü','asdfghjklöä','yxcvbnm'].forEach((letters,r)=>{
+      ;[...letters].forEach((letter,i)=>{
+        const x=(r===2?78:6)+36*i
+        key(upper?letter.toUpperCase():letter,x,r)
+        centers[letter]=[x+15,26+54*r]
+      })
     })
-  })
-  key(symbols?'ABC':'⇧',6,2,48,upper?'special on':'special')
-  key('⌫',348,2,48,'special')
-  key(symbols?'ABC':'123',6,3,48,'special')
-  key('☺',60,3,33.6,'special')
-  key(',',99.6,3)
-  key('Deutsch',135.6,3,166.8,'space')
-  key('.',308.4,3)
-  key('↵',344.4,3,51.6,'enter')
+    key('⇧',6,2,48,upper?'special on':'special')
+    key('⌫',348,2,48,'special')
+    key('123',6,3,48,'special')
+    key('☺',60,3,33.6,'special')
+    key(',',99.6,3)
+    key('Deutsch',135.6,3,166.8,'space')
+    key('.',308.4,3)
+    key('↵',344.4,3,51.6,'special enter')
+  }
   pad.insertAdjacentHTML('beforeend','<svg class="trail" viewBox="0 0 402 216"><path/></svg>')
 }
 const demo=$('#demo .keyboard'), swipe=$('#funktionen .keyboard'), note=$('#note')
@@ -130,17 +152,19 @@ function write(text){
   note.scrollTop=note.scrollHeight
   upper=!text || /[.!?] $|\n$/.test(text)
   const first=demo.querySelector('.pad button').dataset.key
-  if(first!==(symbols?'1':upper?'Q':'q'))draw(demo,upper,symbols)
+  if(first!==(symbols===2?'[':symbols?'1':upper?'Q':'q'))draw(demo,upper,symbols)
   demo.querySelector('.trail path').removeAttribute('d')
   demo.querySelector('.pressed')?.classList.remove('pressed')
   suggestions(demo,initial)
-  if(text)suggestions(demo,['und','wie','du'])
+  predict()
 }
 function input(label){
-  if(['123','ABC','⇧'].includes(label)){
+  if(['123','#+=','ABC','⇧'].includes(label)){
     if(label==='⇧')upper=!upper
-    else symbols=label==='123'
+    else symbols=label==='123'?1:label==='#+='?2:0
+    const current=[...demo.querySelectorAll('.strip button')].map(el=>el.textContent)
     draw(demo,upper,symbols)
+    suggestions(demo,current)
     return
   }
   const text=note.textContent
@@ -187,6 +211,10 @@ demo.onpointerdown=e=>{
   }
   if(!key||gesture||e.button!==0)return
   gesture={id:e.pointerId,key,points:[point(e)],swiping:false}
+  if(key.dataset.hint)gesture.timer=setTimeout(()=>{
+    gesture.alt=key.dataset.hint
+    key.classList.add('held')
+  },400)
   key.classList.add('pressed')
   demo.setPointerCapture(e.pointerId)
 }
@@ -203,31 +231,100 @@ demo.onpointermove=e=>{
 }
 demo.onpointerup=e=>{
   if(gesture?.id!==e.pointerId)return
-  const {key,points,swiping}=gesture
+  const {key,points,swiping,alt}=gesture
+  clearTimeout(gesture.timer)
+  key.classList.remove('held')
   gesture=null
   if(swiping){
     points.push(point(e))
     const choices=recognize(points)
     write(note.textContent.replace(/(\S)$/,'$1 ')+choices[0]+' ')
-  }else input(key.dataset.key)
+  }else input(alt||key.dataset.key)
 }
 demo.onlostpointercapture=()=>{
   if(!gesture)return
-  gesture.key.classList.remove('pressed')
+  clearTimeout(gesture.timer)
+  gesture.key.classList.remove('pressed','held')
   gesture=null
   demo.querySelector('.trail path').removeAttribute('d')
 }
 demo.onclick=e=>{
   const key=e.target.closest('button')
   if(!key)return
-  if(key.closest('.strip'))write(note.textContent+key.textContent+' ')
+  if(key.closest('.strip'))accept(key.textContent)
   else if(e.detail===0)input(key.dataset.key)
 }
 document.addEventListener('keydown',e=>{
-  if(gesture)return
+  if(gesture||e.isComposing)return
   const rect=demo.getBoundingClientRect()
   if(rect.top<0||rect.top>innerHeight*.8||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.target.closest('button,a')&&['Enter',' '].includes(e.key))return
   const label=({Backspace:'⌫',Enter:'↵'})[e.key]??e.key
   if(label.length===1){e.preventDefault();input(label)}
 })
+
+// Keep at most one inference in flight. Drop results for outdated text.
+const indicator=$('#model')
+let engine, busy=false, revision=0, debounce
+const lastWord=/[a-zäöüß]+$/i
+function accept(word){
+  if(word)write(note.textContent.replace(lastWord,'')+word+' ')
+}
+function preview(text,partial){
+  if(!text)return initial
+  if(!partial)return ['und','ich','du']
+  const matches=words.filter(w=>w.startsWith(partial.toLowerCase())&&w!==partial.toLowerCase())
+  return [partial,...matches].slice(0,3)
+}
+function predict(){
+  revision++
+  const text=note.textContent
+  const partial=text.match(lastWord)?.[0]||''
+  suggestions(demo,preview(text,partial))
+  clearTimeout(debounce)
+  if(engine&&!busy&&text)debounce=setTimeout(runPrediction,65)
+}
+async function runPrediction(){
+  if(!engine||busy||!note.textContent)return
+  const request=revision
+  const text=note.textContent
+  const partial=text.match(lastWord)?.[0]||''
+  busy=true
+  try{
+    const options=await engine(text.slice(0,text.length-partial.length),partial)
+    if(request===revision&&!gesture?.swiping&&options.length){
+      const choices=[...new Set([...options,...preview(text,partial)])]
+      suggestions(demo,choices.slice(0,3))
+    }
+  }catch{
+    engine=null
+    indicator.textContent='Nur Basisvorschläge · erneut laden'
+    indicator.disabled=false
+  }finally{
+    busy=false
+    if(revision!==request&&engine)debounce=setTimeout(runPrediction,40)
+  }
+}
+async function startModel(){
+  if(engine||indicator.disabled)return
+  indicator.disabled=true
+  indicator.textContent='Deutsches Sprachmodell lädt …'
+  try{
+    engine=await (await import('./prediction.js')).load()
+    indicator.textContent='Sprachmodell aktiv · lokal im Browser'
+    predict()
+  }catch{
+    indicator.textContent='Nur Basisvorschläge · erneut laden'
+    indicator.disabled=false
+  }
+}
+indicator.onclick=startModel
+if(!navigator.connection?.saveData){
+  const observer=new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting){
+      observer.disconnect()
+      startModel()
+    }
+  },{rootMargin:'200px'})
+  observer.observe(demo)
+}
