@@ -379,7 +379,8 @@ demo.onpointermove=e=>{
   const longPath=points.length>=4&&points.some(q=>distance(points[0],q)>unit*2.2)
   if(!gesture.swiping&&(longPath||(elapsed>=20+240*guard&&travel>unit*Math.max(.6,.4+4.8*guard)))){
     gesture.swiping=true
-    worker?.postMessage({neural:true})
+    wantsNeural=true
+    if(ready)worker.postMessage({neural:true})
     hideBubble(gesture)
   }
   if(!gesture.swiping)return
@@ -474,6 +475,7 @@ function preview(text,partial){
   return [matches[0],partial,matches[1]]
 }
 let stage='basic'
+let wantsNeural=false,supplementReady=en
 let worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
@@ -487,6 +489,8 @@ function loadDictionary(){
       return
     }
     if(data.indexed){swipeReady=true;return}
+    if(data.ready&&wantsNeural)worker.postMessage({neural:true})
+    if(data.extended)supplementReady=true
     if(data.ready||data.extended){
       ready=true
       predict()

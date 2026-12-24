@@ -28,7 +28,7 @@ async function test(type,en){
       })
     }
     if(!process.argv[2])await page.route('https://demo.test/**',r=>r.request().url().includes('/chunk/')?r.fallback():r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}))
-    await page.goto((process.argv[2]||'https://demo.test/')+(en?'en':'index')+'.html?v=8')
+    await page.goto((process.argv[2]||'https://demo.test/')+(en?'en':'index')+'.html?v=9')
     await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
     await page.waitForFunction(()=>!!engine&&stage==='elastic',null,{timeout:60000})
     const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
@@ -47,6 +47,8 @@ async function test(type,en){
       console.log(type.name(),'English predictions ready')
       return
     }
+    // The German supplement is fetched on first input, even over a cold network.
+    await page.waitForFunction(()=>supplementReady,null,{timeout:60000})
     for(const [text,centre,fix] of [
       ['Guten ','Abend'],['Ich bin ','nicht'],['Hal','Hallo','Hallo'],
       ['Hsllo','Hallo','Hallo'],['Das ist wikrlich','wirklich','wirklich'],
