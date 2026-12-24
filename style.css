@@ -121,6 +121,7 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .strip .word,.strip i,.strip .word span{display:inline-block;color:inherit;pointer-events:none;transform-origin:50% 80%;vertical-align:top}
 .strip .word,.strip button>i{position:absolute;top:0;left:1cqw;right:1cqw;width:max-content;max-width:calc(100% - 2cqw);margin:auto;line-height:6cqw;overflow:hidden;text-overflow:ellipsis}
 .strip button:first-child>:is(.word,i){left:8cqw;max-width:calc(100% - 9cqw)}
+.strip button[data-restore]:first-child>.word{left:9.5cqw;max-width:calc(100% - 10cqw)}
 .strip i{position:absolute;top:0;font-style:normal}
 .strip i:before{content:attr(data-old)}
 .strip .word:has(span){overflow:visible}

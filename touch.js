@@ -49,7 +49,25 @@ function hideBubble(g){
   g.bubble?.remove()
   g.key.classList.remove('pressed','held')
 }
+// Offer the swiped-away text, including the character deleted on touch-down.
+function endDeleteSwipe(g){
+  if(!g.original||g.steps===undefined)return
+  const original=g.original.join(''), left=beforeCursor()
+  const full=g.before.startsWith(original)?g.before:original
+  const removed=full.slice(left.length)
+  if(!full.startsWith(left)||!removed.trim())return
+  demo.restorable=removed
+  predict()
+}
+function restoreDeleted(){
+  const removed=demo.restorable
+  if(!removed)return
+  editId++
+  undo=null
+  write(beforeCursor()+removed)
+}
 function finishTouch(g){
+  endDeleteSwipe(g)
   hideBubble(g)
   demo.classList.remove('tracking')
   if(!g.consumed){
@@ -65,6 +83,7 @@ function startTouch(g){
   g.times=[0]
   if(label==='⌫'){
     g.consumed=true
+    g.before=beforeCursor()
     input(label)
     g.original=characters(beforeCursor())
     const repeat=()=>{

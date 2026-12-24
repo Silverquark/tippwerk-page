@@ -20,8 +20,12 @@ const initial=en?['Hello','I','Yes']:['Hallo','Ich','Ja']
 const centers={}
 function suggestions(board,words,following=false){
   board.querySelectorAll('.strip button').forEach((el,i)=>{
-    el.toggleAttribute('data-following',following&&i!==1)
-    changeWord(el,words[i]||'')
+    // Text removed by a delete swipe takes the left slot, as in the app.
+    const removed=i===0&&board.restorable
+    el.toggleAttribute('data-restore',!!removed)
+    el.toggleAttribute('data-following',!removed&&following&&i!==1)
+    changeWord(el,removed?'↺ '+removed.trim().replace(/\s+/g,' '):words[i]||'')
+    if(removed)el.setAttribute('aria-label',(en?'Restore: ':'Wiederherstellen: ')+removed.trim())
   })
 }
 
@@ -214,6 +218,7 @@ scrollEffect()
 
 let upper=true, symbols=false
 function write(text){
+  demo.restorable=null
   taps.length=text.length
   renderText([...text].slice(0,Math.max(0,500-[...suffix].length)).join(''))
   upper=locked||!text || /[.!?] $|\n$/.test(text)
@@ -384,6 +389,7 @@ demo.onpointermove=e=>{
     hideBubble(gesture)
     // As in the app: no suggestions until the finger lifts.
     demo.classList.remove('correcting')
+    demo.restorable=null
     suggestions(demo,[])
   }
   if(!gesture.swiping)return
@@ -419,6 +425,7 @@ demo.onlostpointercapture=e=>{
   const {swiping}=gesture
   hideBubble(gesture)
   demo.classList.remove('tracking')
+  endDeleteSwipe(gesture)
   gesture=null
   demo.querySelector('.trail path').removeAttribute('d')
   if(swiping)predict()
@@ -426,7 +433,8 @@ demo.onlostpointercapture=e=>{
 demo.onclick=e=>{
   const key=e.target.closest('button')
   if(!key)return
-  if(key.closest('.strip'))accept(key.dataset.word,key.hasAttribute('data-following'))
+  if(key.hasAttribute('data-restore'))restoreDeleted()
+  else if(key.closest('.strip'))accept(key.dataset.word,key.hasAttribute('data-following'))
   else if(e.detail===0)input(key.dataset.key)
 }
 document.addEventListener('keydown',e=>{
