@@ -129,3 +129,4 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .lang:hover{color:var(--accent)}
 :lang(en) #note:empty:before{content:'Type here …'}
 @media(max-width:370px){header{padding-inline:3vw}.actions .small{padding:9px}.brand{font-size:16px}}
+.keyboard.correcting .strip button:nth-child(2){color:var(--accent);font-weight:600;opacity:1}

@@ -18,8 +18,11 @@ const globe=svg('<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4"
 const en=document.documentElement.lang==='en'
 const initial=en?['Hello','I','Yes']:['Hallo','Ich','Ja']
 const centers={}
-function suggestions(board,words){
-  board.querySelectorAll('.strip button').forEach((el,i)=>changeWord(el,words[i]||''))
+function suggestions(board,words,following=false){
+  board.querySelectorAll('.strip button').forEach((el,i)=>{
+    el.toggleAttribute('data-following',following&&i!==1)
+    changeWord(el,words[i]||'')
+  })
 }
 
 function changeWord(button,next){
@@ -228,6 +231,7 @@ function input(label,touch){
     draw(demo,upper,symbols)
     return
   }
+  if(label==='⌫')editId++
   let text=note.textContent
   if(label==='⌫'&&undo?.after===text){
     const original=undo.before
@@ -237,15 +241,20 @@ function input(label,touch){
   }
   undo=null
   if(label.length===1&&centers[label.toLowerCase()])taps[text.length]=touch||centers[label.toLowerCase()]
-  if((label==='Deutsch'||label==='English'||label===' ')&&correction?.text===text){
+  const space=label==='Deutsch'||label==='English'||label===' '
+  if(space&&text.match(lastWord)?.[0].length>=3&&evaluated!==revision&&(engine||ready)){
+    finishWord(text)
+    return
+  }
+  if(space&&correction?.text===text){
     const fixed=text.replace(lastWord,correction.word)
     undo={before:text,after:fixed+' '}
     text=fixed
   }
   write(label==='⌫'?[...text].slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
 }
-$('#clear').onclick=()=>{symbols=false;write('')}
-const words=(en?'hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar berlin').split(' ')
+$('#clear').onclick=()=>{symbols=false;undo=null;editId++;write('')}
+const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar berlin').split(' ')
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function sample(points){
   const lengths=[0]
@@ -283,7 +292,18 @@ demo.onpointerdown=e=>{
       if(delta<nearest){nearest=delta;key=candidate}
     }
   }
-  if(!key||gesture||e.button!==0)return
+  if(!key||e.button!==0)return
+  // Two-thumb typing: settle the earlier tap in press order.
+  if(gesture){
+    if(gesture.swiping||gesture.id===e.pointerId)return
+    clearTimeout(gesture.timer)
+    gesture.key.classList.remove('pressed','held')
+    input(gesture.alt||gesture.key.dataset.key,gesture.points[0])
+    gesture=null
+    key=demo.querySelector('.pad button[data-key="'+CSS.escape(key.dataset.key)+'"]')||
+      [...demo.querySelectorAll('.pad button')].find(k=>k.dataset.key.toLowerCase()===key.dataset.key.toLowerCase())
+    if(!key)return
+  }
   gesture={id:e.pointerId,key,points:[point(e)],swiping:false}
   if(key.dataset.hint)gesture.timer=setTimeout(()=>{
     gesture.alt=key.dataset.hint
@@ -297,7 +317,7 @@ demo.onpointermove=e=>{
   const p=point(e), points=gesture.points
   if(distance(points.at(-1),p)<2)return
   points.push(p)
-  if(distance(points[0],p)>20)gesture.swiping=true
+  if(distance(points[0],p)>35)gesture.swiping=true
   if(!gesture.swiping)return
   gesture.key.classList.remove('pressed')
   demo.querySelector('.trail path').setAttribute('d','M'+points.slice(-32).join(' L'))
@@ -325,8 +345,8 @@ demo.onpointerup=e=>{
     })
   }else input(alt||key.dataset.key,points[0])
 }
-demo.onlostpointercapture=()=>{
-  if(!gesture)return
+demo.onlostpointercapture=e=>{
+  if(gesture?.id!==e.pointerId)return
   clearTimeout(gesture.timer)
   gesture.key.classList.remove('pressed','held')
   gesture=null
@@ -335,7 +355,7 @@ demo.onlostpointercapture=()=>{
 demo.onclick=e=>{
   const key=e.target.closest('button')
   if(!key)return
-  if(key.closest('.strip'))accept(key.textContent)
+  if(key.closest('.strip'))accept(key.dataset.word,key.hasAttribute('data-following'))
   else if(e.detail===0)input(key.dataset.key)
 }
 document.addEventListener('keydown',e=>{
@@ -344,28 +364,35 @@ document.addEventListener('keydown',e=>{
   if(rect.top<0||rect.top>innerHeight*.8||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.target.closest('button,a')&&['Enter',' '].includes(e.key))return
   const label=({Backspace:'⌫',Enter:'↵'})[e.key]??e.key
-  if(label.length===1){e.preventDefault();input(label)}
+  if(label.length===1){
+    if(e.target.closest('button,a'))e.target.blur()
+    e.preventDefault()
+    input(label)
+  }
 })
 
 // Keep at most one inference in flight. Drop results for outdated text.
 const indicator=$('#model')
-let engine, busy=false, revision=0, debounce
-let taps=[],correction,undo
+let engine, revision=0, debounce
+let taps=[],correction,undo,editId=0
 const lastWord=/[a-zäöüß]+$/i
-function accept(word){
-  if(word)write(note.textContent.replace(lastWord,'')+word+' ')
+function accept(word,following){
+  if(!word)return
+  const context=following?note.textContent+' ':note.textContent.replace(lastWord,'')
+  taps.length=context.length
+  write(context+word+' ')
 }
 function preview(text,partial){
   if(!text)return initial
-  if(!partial)return en?['the','and','you']:['und','ich','du']
+  if(!partial)return []
   const matches=words.filter(w=>w.startsWith(partial.toLowerCase())&&w!==partial.toLowerCase())
-  return [partial,...matches].slice(0,3)
+  return [matches[0],partial,matches[1]]
 }
 let worker,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js'+(en?'?en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=6'+(en?'&en':''),{type:'module'})
   worker.onmessage=({data})=>{
     if(data.ready||data.extended){
       ready=true
@@ -391,75 +418,91 @@ function dictionary(context,partial,points,swipe=false){
     worker.postMessage({id,context,partial,points,swipe})
   })
 }
-function cap(word,partial){
-  return /^[A-ZÄÖÜ]/.test(partial)?word[0].toUpperCase()+word.slice(1):word
-}
-function rank(partial,raw,lm){
-  if(!partial)return [...lm,...raw].map(x=>x.word)
-  const lower=partial.toLowerCase()
-  const candidates=new Map()
-  const matching=lm.filter(x=>x.word.toLowerCase().startsWith(lower))
-  const valid=raw.some(x=>x.word.toLowerCase()===lower)||lm.some(x=>x.word.toLowerCase()===lower&&x.p>.1)
-  for(const item of raw){
-    const id=item.word.toLowerCase()
-    if(candidates.has(id)||id===lower||item.score<=0)continue
-    const match=lm.filter(x=>x.word.toLowerCase()===id).sort((a,b)=>b.p-a.p)[0]
-    const prefix=id.startsWith(lower)
-    if(!prefix&&partial.length<2)continue
-    const score=12*Math.log(item.score)+Math.log(match?.p||.0001)
-    candidates.set(id,{...item,score,match,prefix})
+const retry=en?'Basic suggestions · retry':'Basisvorschläge · erneut laden'
+let evaluated=-1, queue=Promise.resolve(), recent
+function evaluateWord(text,commit=false){
+  if(recent?.revision===revision){
+    if(commit)recent.commit=true
+    return recent.result
   }
-  const ranked=[...candidates.values()].sort((a,b)=>b.score-a.score)
-  const strongest=ranked[0]
-  if(strongest&&!valid&&lower.length>=3&&!strongest.prefix&&strongest.norm>=.185&&
-     (strongest.match?.p>.08||strongest.norm>.32)){
-    correction={text:note.textContent,word:cap(strongest.word,partial)}
-  }
-  const preferred=matching.filter(x=>x.word.length>partial.length&&x.p>.015)
-  const list=partial.length<3||valid?[...preferred,...ranked]:[...ranked.slice(0,1),...preferred,...ranked]
-  return list.map(x=>cap(x.word,partial))
+  const task={revision,commit}
+  recent=task
+  const partial=text.match(lastWord)?.[0]||''
+  const context=text.slice(0,text.length-partial.length)
+  const points=[...partial.toLowerCase()].map((c,i)=>taps[context.length+i]||centers[c]||[-1,-1])
+  const dict=dictionary(context,partial,points)
+  // Show dictionary hits immediately, even when the previous inference is running.
+  dict.then(raw=>{
+    if(raw.length&&revision===task.revision&&!gesture?.swiping&&evaluated!==revision){
+      suggestions(demo,rankStrip(partial,raw,[],en).slots)
+    }
+  })
+  queue=queue.then(async()=>{
+    if(!task.commit&&task.revision!==revision)return
+    let lm=[]
+    if(engine){
+      try{lm=await engine(context,partial)}
+      catch{
+        engine=null
+        indicator.textContent=retry
+        indicator.disabled=false
+      }
+    }
+    const decision=rankStrip(partial,await dict,lm,en)
+    // Only offer following words if neither side has a credible replacement.
+    const [left,middle,right]=decision.slots
+    if(engine&&partial.length>=2&&middle===partial&&!left&&!right&&!task.commit&&task.revision===revision&&
+       lm.some(x=>x.word.toLowerCase()===partial.toLowerCase()&&x.p>.4)){
+      const next=await engine(text,'').catch(()=>[])
+      if(next.length)return {slots:[next[0].word,partial,next[1]?.word],following:true}
+    }
+    return decision
+  })
+  task.result=queue
+  return queue
 }
+
+async function finishWord(text){
+  // Do not lose the last keystroke when space beats the debounce timer.
+  const result=evaluateWord(text,true)
+  const draft=text+' '
+  write(draft)
+  const id=editId
+  const decision=await result
+  if(!decision?.fix||!note.textContent.startsWith(draft)||id!==editId)return
+  const fixed=text.replace(lastWord,decision.fix)+' '
+  const tail=note.textContent.slice(draft.length)
+  if(!tail)undo={before:text,after:fixed}
+  taps.splice(text.length-text.match(lastWord)[0].length,text.match(lastWord)[0].length,...Array(decision.fix.length))
+  write(fixed+tail)
+}
+
 function predict(){
-  revision++
+  const request=++revision
   correction=null
+  demo.classList.remove('correcting')
   const text=note.textContent, partial=text.match(lastWord)?.[0]||''
   if(text&&ready&&!extended){
     worker.postMessage({extend:true})
     extended=true
   }
-  if(!text||(!engine&&!ready))suggestions(demo,preview(text,partial))
   clearTimeout(debounce)
-  if((engine||ready)&&!busy&&text)debounce=setTimeout(runPrediction,45)
-}
-const retry=en?'Basic suggestions · retry':'Basisvorschläge · erneut laden'
-async function runPrediction(){
-  if(busy||!note.textContent)return
-  const request=revision,text=note.textContent
-  const partial=text.match(lastWord)?.[0]||''
-  const context=text.slice(0,text.length-partial.length)
-  const points=[...partial.toLowerCase()].map((c,i)=>taps[context.length+i]||centers[c]||[-1,-1])
-  busy=true
-  try{
-    const [raw,lm]=await Promise.all([dictionary(context,partial,points),engine?engine(context,partial):[]])
-    if(request===revision&&!gesture?.swiping){
-      const options=rank(partial,raw,lm)
-      const seen=new Set()
-      const choices=[...options,...preview(text,partial)].filter(w=>{
-        if(!w||seen.has(w.toLowerCase()))return false
-        seen.add(w.toLowerCase())
-        return true
-      })
-      suggestions(demo,choices.slice(0,3))
-    }
-  }catch{
-    engine=null
-    indicator.textContent=retry
-    indicator.disabled=false
+  if(!text||(!engine&&!ready)){
     suggestions(demo,preview(text,partial))
-  }finally{
-    busy=false
-    if(revision!==request)debounce=setTimeout(runPrediction,35)
+    return
   }
+  // Old words must not be selectable for the new prefix.
+  const displayed=[...demo.querySelectorAll('.strip button:not([data-following])')].map(b=>b.dataset.word)
+  suggestions(demo,partial?[displayed.find(w=>w?.toLowerCase().startsWith(partial.toLowerCase())&&w!==partial),partial,'']:[])
+  debounce=setTimeout(async()=>{
+    if(request!==revision)return
+    const decision=await evaluateWord(text)
+    if(request!==revision||gesture?.swiping||!decision)return
+    evaluated=request
+    correction=decision.fix?{text,word:decision.fix}:null
+    demo.classList.toggle('correcting',!!correction)
+    suggestions(demo,decision.slots,decision.following)
+  },25)
 }
 async function startModel(){
   if(engine||indicator.disabled)return
