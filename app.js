@@ -18,11 +18,71 @@ const globe=svg('<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4"
 const initial=['Hallo','Ich','Ja']
 const centers={}
 function suggestions(board,words){
-  board.querySelectorAll('.strip button').forEach((el,i)=>el.textContent=words[i]||'')
+  board.querySelectorAll('.strip button').forEach((el,i)=>changeWord(el,words[i]||''))
+}
+
+function changeWord(button,next){
+  const old=button.dataset.word
+  if(old===next)return
+  button.dataset.word=next
+  button.setAttribute('aria-label',next)
+  button.replaceChildren()
+  const layer=document.createElement('span')
+  layer.className='word'
+  layer.textContent=next
+  button.append(layer)
+  if(old===undefined||!motion.matches||!button.animate)return
+
+  // Keep the outgoing text purely visual so a tap always accepts the new word.
+  const ghost=document.createElement('i')
+  ghost.dataset.old=old
+  ghost.setAttribute('aria-hidden','true')
+  button.append(ghost)
+  const width=layer.scrollWidth, previous=ghost.scrollWidth
+  const limit=button.clientWidth-parseFloat(getComputedStyle(button).paddingLeft)-parseFloat(getComputedStyle(button).paddingRight)
+  const play=(el,frames,duration,easing='ease-in-out',delay=0)=>
+    el.animate(frames,{duration,easing,delay,fill:'both'})
+  let shared=0
+  while(shared<old.length&&old[shared]===next[shared])shared++
+  let last
+  if(Math.max(width,previous)>limit){
+    play(ghost,{opacity:[1,0]},180)
+    last=play(layer,{opacity:[0,1]},180)
+  }else if(!shared){
+    const em=parseFloat(getComputedStyle(button).fontSize)
+    const duration=220+200*Math.min(1,Math.max(.2,Math.max(width,previous)*17/(80*em)))
+    // Complementary feathered masks travel together across both centred labels.
+    const band=22*em/17, extent=Math.max(width,previous)
+    for(const el of [ghost,layer]){
+      const colors=el===layer?'#000,transparent':'transparent,#000'
+      el.style.maskImage='linear-gradient(to right,'+colors.split(',')[0]+' calc(50% - '+band/2+'px),'+colors.split(',')[1]+' calc(50% + '+band/2+'px))'
+      el.style.maskSize=(2*extent+2*band)+'px 100%'
+      el.style.maskRepeat='no-repeat'
+      const mid=(el.offsetWidth-2*extent-2*band)/2
+      const travel=(extent+band)/2
+      last=play(el,{maskPosition:[(mid-travel)+'px 0',(mid+travel)+'px 0']},duration)
+    }
+  }else{
+    const suffix=document.createElement('span')
+    suffix.textContent=next.slice(shared)
+    layer.textContent=next.slice(0,shared)
+    layer.append(suffix,ghost)
+    ghost.dataset.old=old.slice(shared)
+    ghost.style.left=suffix.offsetLeft+'px'
+    const shift=(width-previous)/2
+    play(layer,{transform:['translateX('+shift+'px)','translateX(0)']},240)
+    play(ghost,{opacity:[1,0],transform:['scale(1)','scale(.5)']},140,'ease-in')
+    last=play(suffix,{opacity:[0,1],transform:['scale(.5)','scale(1)']},200,'ease-out',60)
+  }
+  last.onfinish=()=>{
+    if(layer.parentNode===button)button.textContent=next
+  }
 }
 function draw(board,upper=true,symbols=false){
-  board.innerHTML='<div class="strip"><button></button><button></button><button></button>'+svg('<path stroke-width="2.8" d="m8 4 8 8-8 8"/>')+'</div><div class="pad"></div><div class="base">'+globe+mic+'</div>'
-  suggestions(board,initial)
+  if(!board.querySelector('.strip')){
+    board.innerHTML='<div class="strip"><button></button><button></button><button></button>'+svg('<path stroke-width="2.8" d="m8 4 8 8-8 8"/>')+'</div><div class="pad"></div><div class="base">'+globe+mic+'</div>'
+    suggestions(board,initial)
+  }else board.querySelector('.pad').replaceChildren()
   const pad=board.querySelector('.pad')
   // Coordinates use the 402-point German keyboard layout.
   function key(label,x,row,w=30,style=''){
@@ -155,16 +215,13 @@ function write(text){
   if(first!==(symbols===2?'[':symbols?'1':upper?'Q':'q'))draw(demo,upper,symbols)
   demo.querySelector('.trail path').removeAttribute('d')
   demo.querySelector('.pressed')?.classList.remove('pressed')
-  suggestions(demo,initial)
   predict()
 }
 function input(label){
   if(['123','#+=','ABC','⇧'].includes(label)){
     if(label==='⇧')upper=!upper
     else symbols=label==='123'?1:label==='#+='?2:0
-    const current=[...demo.querySelectorAll('.strip button')].map(el=>el.textContent)
     draw(demo,upper,symbols)
-    suggestions(demo,current)
     return
   }
   const text=note.textContent
@@ -280,7 +337,7 @@ function predict(){
   revision++
   const text=note.textContent
   const partial=text.match(lastWord)?.[0]||''
-  suggestions(demo,preview(text,partial))
+  if(!engine||!text)suggestions(demo,preview(text,partial))
   clearTimeout(debounce)
   if(engine&&!busy&&text)debounce=setTimeout(runPrediction,65)
 }
@@ -292,11 +349,12 @@ async function runPrediction(){
   busy=true
   try{
     const options=await engine(text.slice(0,text.length-partial.length),partial)
-    if(request===revision&&!gesture?.swiping&&options.length){
+    if(request===revision&&!gesture?.swiping){
       const choices=[...new Set([...options,...preview(text,partial)])]
       suggestions(demo,choices.slice(0,3))
     }
   }catch{
+    suggestions(demo,initial)
     engine=null
     indicator.textContent='Nur Basisvorschläge · erneut laden'
     indicator.disabled=false
