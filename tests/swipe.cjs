@@ -10,7 +10,7 @@ async function test(browserType){
     page.on('pageerror',err=>errors.push(err.message))
     const local=!process.argv[2]
     if(local)await page.route('https://demo.test/**',r=>r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}))
-    await page.goto((process.argv[2]||'https://demo.test/')+'index.html?v=7')
+    await page.goto((process.argv[2]||'https://demo.test/')+'index.html?v=8')
     await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
     const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
     const text=page.locator('#note')
@@ -33,11 +33,11 @@ async function test(browserType){
     await enter('Ich ')
     await glide('bin')
     assert.equal(await text.textContent(),'Ich bin ')
-    await page.waitForFunction(()=>swipeReady,null,{timeout:15000})
+    await page.waitForFunction(()=>swipeReady&&stage==='neural',null,{timeout:15000})
     for(const [prefix,word,expected,offset] of [
       ['Ich ','bin','Ich bin ',0],['Ich ','bin','Ich bin ',6],
       ['In ','berlin','In Berlin ',0],['Ich ','habe','Ich habe ',0],
-      ['Mein ','computer','Mein Computer ',0]
+      ['Mein ','computer','Mein Computer ',0],['Ein ','kaffee','Ein Kaffee ',0]
     ]){
       await enter(prefix)
       await glide(word,offset)

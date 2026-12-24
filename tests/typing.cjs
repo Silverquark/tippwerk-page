@@ -1,0 +1,85 @@
+// Playwright smoke tests and a small set of native lmtest reference decisions.
+const {webkit,chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+async function test(type,en){
+  const browser=await type.launch(type===chromium?{channel:'chrome'}:{})
+  try{
+    const page=await browser.newPage({viewport:{width:393,height:852},hasTouch:true})
+    const errors=[]
+    page.on('pageerror',err=>errors.push(err.message))
+    // Chrome's DevTools transport cannot fulfill the full English file in
+    // one message. Fetch small local chunks only in the intercepted test.
+    if(!process.argv[2]&&en&&type===chromium){
+      const model=require('node:fs').readFileSync(path.join(__dirname,'..','english.gguf'))
+      const size=8*1024*1024
+      await page.addInitScript(count=>{
+        const original=globalThis.fetch
+        globalThis.fetch=async function(url,...args){
+          if(!String(url).endsWith('/english.gguf'))return original(url,...args)
+          const parts=[]
+          for(let i=0;i<count;i++)parts.push(await (await original('/chunk/'+i)).blob())
+          return new Response(new Blob(parts))
+        }
+      },Math.ceil(model.length/size))
+      await page.route('https://demo.test/chunk/*',r=>{
+        const offset=Number(r.request().url().split('/').pop())*size
+        return r.fulfill({body:model.subarray(offset,offset+size)})
+      })
+    }
+    if(!process.argv[2])await page.route('https://demo.test/**',r=>r.request().url().includes('/chunk/')?r.fallback():r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}))
+    await page.goto((process.argv[2]||'https://demo.test/')+(en?'en':'index')+'.html?v=8')
+    await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
+    await page.waitForFunction(()=>!!engine&&stage==='elastic',null,{timeout:60000})
+    const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
+    const note=()=>page.locator('#note').textContent()
+    const clear=()=>page.locator('#clear').tap()
+    const wait=()=>page.waitForFunction(()=>evaluated===revision)
+    await key('123').tap()
+    await key('#+=').tap()
+    await key('[').tap()
+    assert.equal(await note(),'[')
+    await clear()
+    if(en){
+      await page.evaluate(()=>write('I am '))
+      await wait()
+      assert.ok(await page.evaluate(()=>demo.querySelectorAll('.strip button')[1].dataset.word))
+      console.log(type.name(),'English predictions ready')
+      return
+    }
+    for(const [text,centre,fix] of [
+      ['Guten ','Abend'],['Ich bin ','nicht'],['Hal','Hallo','Hallo'],
+      ['Hsllo','Hallo','Hallo'],['Das ist wikrlich','wirklich','wirklich'],
+      ['Wie geht es','es'],['Tastat','Tastatur','Tastatur'],['Dsnke','Danke','Danke'],
+      ['Ich möch','möchte','möchte'],['Ich habe','habe'],['Ich hbae','habe','habe'],
+      ['Es gäbe','gäbe'],['Ich möchte Kaf','Kaffee']
+    ]){
+      await page.evaluate(t=>{taps=[];write(t)},text)
+      await wait()
+      assert.deepEqual(await page.evaluate(()=>[demo.querySelectorAll('.strip button')[1].dataset.word,correction?.word]),[centre,fix],text)
+    }
+    await clear()
+    for(const c of 'Hsllo')await key(c).tap()
+    await key('Deutsch').tap()
+    await page.waitForFunction(()=>note.textContent==='Hallo ',null,{timeout:3000})
+    await key('⌫').tap()
+    assert.equal(await note(),'Hsllo')
+    const {x,y,width,height}=await key('Deutsch').boundingBox()
+    await page.mouse.move(x+width/2,y+height/2)
+    await page.mouse.down()
+    await page.mouse.move(x+width/2-20,y+height/2)
+    await page.mouse.up()
+    await key('a').tap()
+    assert.equal(await note(),'Hslalo')
+    await clear()
+    await page.evaluate(()=>{accept('Hallo');accept('Tippwort');accept('Hallo');accept('Tippwort');accept('Hallo')})
+    await wait()
+    assert.equal(await page.evaluate(()=>demo.querySelectorAll('.strip button')[1].dataset.word),'Tippwort')
+    assert.equal(await page.evaluate(()=>seenWords.get('Tippwort')),2)
+    await clear()
+    assert.equal(await page.evaluate(()=>seenWords.size),0)
+    console.log(type.name(),'German predictions, undo, cursor and session learning OK')
+    assert.deepEqual(errors,[])
+  }finally{await browser.close()}
+}
+;(async()=>{for(const type of [webkit,chromium])for(const en of [false,true])await test(type,en)})()

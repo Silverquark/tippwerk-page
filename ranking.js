@@ -44,3 +44,20 @@ function rankStrip(partial,raw,lm,en=false){
   const centre=valid||!options.length?partial:options[0]
   return {slots:[centre===partial?options[0]:partial,centre,options[1]],fix:fix?centre:null}
 }
+
+// iOS displays the best next word in the middle. While composing, the
+// unmodified spelling remains selectable even when space will correct it.
+function nativeStrip(partial,{words,fix,valid},lm=[]){
+  const [best,second,third]=words
+  if(!partial)return {slots:[second,best,third]}
+  if(fix&&best)return {slots:[partial,best,second],fix:best}
+  if(!valid&&partial.length>=2){
+    const lower=partial.toLowerCase()
+    const completion=lm.find(x=>x.completion&&x.p>=.15&&x.word.length>partial.length&&x.word.toLowerCase().startsWith(lower))
+    if(completion&&!best?.toLowerCase().startsWith(lower)){
+      return {slots:[partial,completion.word,words.find(w=>w.toLowerCase().startsWith(lower)&&w!==completion.word)]}
+    }
+  }
+  if(valid||!best)return {slots:[best,partial,second]}
+  return {slots:[partial,best,second]}
+}

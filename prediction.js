@@ -4,7 +4,7 @@ const shortWords=new Set('in an zu es er im am um so da du to of is it on at be 
 const bytes=new TextEncoder()
 const valid=/^[\p{L}'-]+$/u
 
-export async function load(en){
+export async function load(en,onContext){
   const quiet=()=>{}
   const model=new Wllama({'single-thread/wllama.wasm':new URL('wllama.wasm',import.meta.url).href},{
     logger:{debug:quiet,log:quiet,warn:quiet,error:quiet}
@@ -24,7 +24,7 @@ export async function load(en){
   }
   async function nextWords(base){
     const choices=[]
-    for(const piece of await decode(base,40)){
+    for(const piece of top.slice(0,40)){
       if(!piece.text.startsWith(' '))continue
       let word=piece.text.slice(1)
       if(!valid.test(word))continue
@@ -43,12 +43,19 @@ export async function load(en){
     }
     return choices
   }
+  let previous,top
   return async (context,partial)=>{
     const base=(await model.tokenize(context.trimEnd(),false)).slice(-80)
     if(model.getBOS()>=0)base.unshift(model.getBOS())
     if(!base.length)return []
+    if(previous!==context){
+      top=await decode(base,128)
+      previous=context
+      onContext(context,top.filter(x=>x.text.startsWith(' ')&&valid.test(x.text.slice(1)))
+        .map(x=>({word:x.text.slice(1),p:x.p})))
+    }
     if(!partial)return nextWords(base)
-    if(en)return (await decode(base,60)).filter(x=>x.text.startsWith(' ')&&valid.test(x.text.slice(1)))
+    if(en)return top.slice(0,60).filter(x=>x.text.startsWith(' ')&&valid.test(x.text.slice(1)))
       .map(x=>({word:x.text.slice(1),p:x.p}))
     const chars=[...partial.toLowerCase().slice(-26)].map(c=>{
       const name=({ä:'AE',ö:'OE',ü:'UE',ß:'SS'})[c]||c.toUpperCase()

@@ -130,3 +130,12 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 :lang(en) #note:empty:before{content:'Type here …'}
 @media(max-width:370px){header{padding-inline:3vw}.actions .small{padding:9px}.brand{font-size:16px}}
 .keyboard.correcting .strip button:nth-child(2){color:var(--accent);font-weight:600;opacity:1}
+#note:not(:empty):after{content:none}
+.caret{display:inline-block;width:0;height:1.05em;vertical-align:-.14em;border-left:2px solid var(--accent)}
+.key-preview{position:absolute;z-index:5;pointer-events:none;transform:translateX(-50%);background:var(--key);color:var(--ink);box-shadow:0 .6cqw 2cqw #0007,inset 0 1px #ffffff30;font:7cqw/13cqw -apple-system,BlinkMacSystemFont,Arial,sans-serif;min-width:10cqw;border-radius:2cqw}
+.key-preview.expanded{display:flex;transform:none;padding-block:.8cqw;font-size:5.6cqw}
+.key-preview b{width:9.09cqw;line-height:11cqw;font-weight:400;border-radius:1.5cqw}
+.key-preview .selected{background:var(--accent);color:black}
+.tracking .pad button{color:transparent}
+.tracking .pad svg,.tracking .strip button,.tracking .strip svg{opacity:0}
+.pad .locked svg{border-bottom:2px solid var(--accent)}

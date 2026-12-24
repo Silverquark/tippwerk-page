@@ -25,3 +25,13 @@ test('centres the top next word after a space',()=>{
   const r=rank('',[],['Abend','Morgen','Tag'].map(word=>({word})))
   assert.equal(r.slots.join('|'),'Morgen|Abend|Tag')
 })
+const native=require('node:vm').runInNewContext(require('node:fs').readFileSync(__dirname+'/../ranking.js','utf8')+';nativeStrip')
+test('keeps a confident completion selectable without committing it on space',()=>{
+  const result=native('Kaf',{words:['Ist','Kaffee']},[{word:'Kaffee',completion:true,p:.28}])
+  assert.equal(result.slots[1],'Kaffee')
+  assert.equal(result.fix,undefined)
+})
+test('keeps Swift correction distinct from a valid typed word',()=>{
+  assert.equal(native('hbae',{words:['habe'],fix:true}).fix,'habe')
+  assert.equal(native('habe',{words:['gäbe'],valid:true}).slots[1],'habe')
+})

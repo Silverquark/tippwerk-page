@@ -3,15 +3,30 @@
 The German and English pages use the same local GGUF models and primary dictionaries
 as the iOS app. The dictionary worker runs the compiled LatinIME core, with touch
 coordinates and previous-word context. German uses an additional dictionary after
-the first input. Web ranking combines dictionary scores with transformer probabilities
-and checks short token continuations. The web port uses simplified correction and
-swipe ranking and has no personal history or native neural swipe decoder.
+the first input. The worker loads a WebAssembly build of Tippwerk’s Swift suggestion
+and gesture code. It uses Swift for candidate ranking, word validity, letter
+weights, previous-word extraction and gesture decoding. Browser pointer handling,
+text edits and the suggestion strip run in JavaScript. Repeatedly confirmed words
+are remembered in memory for the current page only. Clear or reload to reset them.
+
+The demo requests the language model and dictionary near the test keyboard.
+The first swipe starts a separate download of the neural encoder and its weights.
+While it loads, the keyboard uses elastic matching or geometric matching. For
+precise traces with a clear dictionary match, a geometry check can reorder
+the decoded results. Recognition and editing do not send typed text to a server.
+
+The browser provides a limited set of context probabilities and uses character
+tokens for corrections rather than the app’s mixed touch embeddings. The UI can
+prefer a confident completion over an unrelated suggestion. Predictions can
+therefore differ from a native installation.
 
 ## Components and attribution
 
 - [AOSP LatinIME](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/), including the German and English main dictionaries, Apache 2.0. See AOSP-NOTICE and APACHE-LICENSE. The modified WebAssembly build includes a Tippwerk bridge, a Latin case adapter and in-memory file access.
 - [Helium314 German dictionary](https://codeberg.org/Helium314/aosp-dictionaries), based on Leipzig Corpora, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unchanged.
 - [DistilGPT2](https://huggingface.co/distilbert/distilgpt2), Apache 2.0, [Q4_0 quantization by RichardErkhov](https://huggingface.co/RichardErkhov/distilbert_-_distilgpt2-gguf).
+- Swift runtime from Swift 6.4.4, Apache 2.0 with Runtime Library Exception, see SWIFT-LICENSE.
+- Tippwerk swipe encoder with SIMD WebAssembly inference. [Training data](https://huggingface.co/datasets/futo-org/swipe.futo.org) (MIT).
 - Tippwerk German model, GGUF Q4_0 with Q8 embeddings.
 
 ## German training data

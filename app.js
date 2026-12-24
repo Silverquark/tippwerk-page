@@ -215,24 +215,61 @@ scrollEffect()
 let upper=true, symbols=false
 function write(text){
   taps.length=text.length
-  note.textContent=[...text].slice(0,500).join('')
-  note.scrollTop=note.scrollHeight
-  upper=!text || /[.!?] $|\n$/.test(text)
+  renderText([...text].slice(0,Math.max(0,500-[...suffix].length)).join(''))
+  upper=locked||!text || /[.!?] $|\n$/.test(text)
   const first=demo.querySelector('.pad button').dataset.key
   if(first!==(symbols===2?'[':symbols?'1':upper?'Q':'q'))draw(demo,upper,symbols)
   demo.querySelector('.trail path').removeAttribute('d')
   demo.querySelector('.pressed')?.classList.remove('pressed')
   predict()
 }
+// Session-only vocabulary. Count completed manual entries, never automatic fixes.
+const seenWords=new Map(),pairs=new Map()
+function learnedNext(text){
+  const previous=text.trimEnd().match(lastWord)?.[0].toLowerCase()
+  if(!previous)return
+  let best=1,choice
+  for(const [pair,count] of pairs){
+    if(count>best&&pair.startsWith(previous+' ')){
+      choice=pair.slice(previous.length+1)
+      best=count
+    }
+  }
+  return choice
+}
+function learnWord(text){
+  const word=text.match(lastWord)?.[0]
+  if(!word||!/^\p{L}{3,24}$/u.test(word)||suffix)return
+  const previous=text.slice(0,-word.length).match(/([a-zäöüß]{1,24}) +$/i)?.[1]
+  if(previous){
+    const pair=previous.toLowerCase()+' '+word
+    pairs.set(pair,(pairs.get(pair)||0)+1)
+    if(pairs.size>64)pairs.delete(pairs.keys().next().value)
+  }
+  const count=seenWords.get(word)||0
+  if(count>=2)return
+  seenWords.set(word,count+1)
+  if(seenWords.size>64)seenWords.delete(seenWords.keys().next().value)
+  if(count)syncVocabulary()
+}
+function syncVocabulary(){
+  worker?.postMessage({learn:[...seenWords].filter(([,n])=>n===2).map(([word])=>word)})
+}
 function input(label,touch){
   if(['123','#+=','ABC','⇧'].includes(label)){
-    if(label==='⇧')upper=!upper
+    if(label==='⇧'){
+      const now=performance.now()
+      locked=!locked&&now-lastShift<350
+      lastShift=locked?-Infinity:now
+      upper=locked||!upper
+    }
     else symbols=label==='123'?1:label==='#+='?2:0
     draw(demo,upper,symbols)
+    demo.querySelector('.on')?.classList.toggle('locked',locked)
     return
   }
   if(label==='⌫')editId++
-  let text=note.textContent
+  let text=beforeCursor()
   if(label==='⌫'&&undo?.after===text){
     const original=undo.before
     undo=null
@@ -242,18 +279,26 @@ function input(label,touch){
   undo=null
   if(label.length===1&&centers[label.toLowerCase()])taps[text.length]=touch||centers[label.toLowerCase()]
   const space=label==='Deutsch'||label==='English'||label===' '
-  if(space&&text.match(lastWord)?.[0].length>=3&&evaluated!==revision&&(engine||ready)){
+  const now=performance.now()
+  if(space&&now-lastSpace<1100&&/[\p{L}\d] $/u.test(text)){
+    lastSpace=-Infinity
+    write(text.slice(0,-1)+'. ')
+    return
+  }
+  lastSpace=space?now:-Infinity
+  if(space&&!suffix&&text.match(lastWord)?.[0].length>=3&&evaluated!==revision&&(engine||ready)){
     finishWord(text)
     return
   }
-  if(space&&correction?.text===text){
+  if(space&&correction?.text!==text)learnWord(text)
+  if(space&&!suffix&&correction?.text===text){
     const fixed=text.replace(lastWord,correction.word)
     undo={before:text,after:fixed+' '}
     text=fixed
   }
-  write(label==='⌫'?[...text].slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
+  write(label==='⌫'?characters(text).slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
 }
-$('#clear').onclick=()=>{symbols=false;undo=null;editId++;write('')}
+$('#clear').onclick=()=>{seenWords.clear();pairs.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
 const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'bin bist ist sind seid war werden kann will muss schon noch nicht in auf nach mit bei aus zum habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar Berlin').split(' ')
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function sample(points){
@@ -299,28 +344,44 @@ demo.onpointerdown=e=>{
   // Two-thumb typing: settle the earlier tap in press order.
   if(gesture){
     if(gesture.swiping||gesture.id===e.pointerId)return
-    clearTimeout(gesture.timer)
-    gesture.key.classList.remove('pressed','held')
-    input(gesture.alt||gesture.key.dataset.key,gesture.points[0])
+    finishTouch(gesture)
     gesture=null
     key=demo.querySelector('.pad button[data-key="'+CSS.escape(key.dataset.key)+'"]')||
       [...demo.querySelectorAll('.pad button')].find(k=>k.dataset.key.toLowerCase()===key.dataset.key.toLowerCase())
     if(!key)return
   }
+  key=boosted(key,point(e))
   gesture={id:e.pointerId,key,points:[point(e)],swiping:false}
-  if(key.dataset.hint)gesture.timer=setTimeout(()=>{
-    gesture.alt=key.dataset.hint
-    key.classList.add('held')
-  },400)
-  key.classList.add('pressed')
+
+  startTouch(gesture)
   demo.setPointerCapture(e.pointerId)
 }
 demo.onpointermove=e=>{
-  if(gesture?.id!==e.pointerId||symbols||!centers[gesture.key.dataset.key.toLowerCase()])return
+  if(gesture?.id!==e.pointerId)return
   const p=point(e), points=gesture.points
-  if(distance(points.at(-1),p)<2)return
-  points.push(p)
-  if(distance(points[0],p)>35)gesture.swiping=true
+  if(moveControl(gesture,p)||symbols||!centers[gesture.key.dataset.key.toLowerCase()])return
+  const now=performance.now()
+  for(const sample of e.getCoalescedEvents?.()||[]){
+    const q=point(sample)
+    if(distance(points.at(-1),q)>2){
+      points.push(q)
+      gesture.times.push(Math.max(0,Math.round(now-gesture.start+sample.timeStamp-e.timeStamp)))
+    }
+  }
+  if(distance(points.at(-1),p)>1){
+    points.push(p)
+    gesture.times.push(Math.round(now-gesture.start))
+  }
+  const elapsed=now-gesture.start
+  const guard=gesture.start-lastTap<350?Math.max(0,1-elapsed/400):0
+  const unit=en?39.6:36
+  const travel=distance(points[0],p)
+  const longPath=points.length>=4&&points.some(q=>distance(points[0],q)>unit*2.2)
+  if(!gesture.swiping&&(longPath||(elapsed>=20+240*guard&&travel>unit*Math.max(.6,.4+4.8*guard)))){
+    gesture.swiping=true
+    worker?.postMessage({neural:true})
+    hideBubble(gesture)
+  }
   if(!gesture.swiping)return
   gesture.key.classList.remove('pressed')
   demo.querySelector('.trail path').setAttribute('d','M'+points.slice(-32).join(' L'))
@@ -329,7 +390,7 @@ demo.onpointermove=e=>{
   }else if(!gesture.query){
     const active=gesture
     active.query=true
-    dictionary(note.textContent,'',sample(points),true).then(results=>{
+    dictionary(beforeCursor(),'',sample(points),true).then(results=>{
       active.query=false
       if(gesture!==active)return
       const words=results.map(x=>swipeCase(x.word,upper))
@@ -339,32 +400,32 @@ demo.onpointermove=e=>{
 }
 demo.onpointerup=e=>{
   if(gesture?.id!==e.pointerId)return
-  const {key,points,swiping,alt}=gesture
-  clearTimeout(gesture.timer)
-  key.classList.remove('held')
+  const active=gesture
+  const {points,swiping,times}=active
   gesture=null
   if(swiping){
     points.push(point(e))
-    const before=note.textContent.replace(/(\S)$/,'$1 ')
+    times.push(Math.round(performance.now()-active.start))
+    const before=beforeCursor().replace(/(\S)$/,'$1 ')
     const capital=upper
     const draft=before+recognize(points)[0]+' '
     const id=editId
     write(draft)
     // Keep subsequent keystrokes, but never undo a manual edit or a clear.
-    dictionary(before,'',sample(points),true).then(([choice])=>{
-      if(!choice||choice.score < -30||id!==editId||!note.textContent.startsWith(draft))return
+    dictionary(before,'',points,true,times).then(([choice])=>{
+      if(!choice||choice.score < -30||id!==editId||!beforeCursor().startsWith(draft))return
       const fixed=before+swipeCase(choice.word,capital)+' '
       if(fixed===draft)return
-      const tail=note.textContent.slice(draft.length)
+      const tail=beforeCursor().slice(draft.length)
       taps.splice(before.length,draft.length-before.length,...Array(fixed.length-before.length))
       write(fixed+tail)
     })
-  }else input(alt||key.dataset.key,points[0])
+  }else finishTouch(active)
 }
 demo.onlostpointercapture=e=>{
   if(gesture?.id!==e.pointerId)return
-  clearTimeout(gesture.timer)
-  gesture.key.classList.remove('pressed','held')
+  hideBubble(gesture)
+  demo.classList.remove('tracking')
   gesture=null
   demo.querySelector('.trail path').removeAttribute('d')
 }
@@ -379,6 +440,11 @@ document.addEventListener('keydown',e=>{
   const rect=demo.getBoundingClientRect()
   if(rect.top<0||rect.top>innerHeight*.8||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.target.closest('button,a')&&['Enter',' '].includes(e.key))return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault()
+    moveCaret(e.key==='ArrowLeft'?-1:1)
+    return
+  }
   const label=({Backspace:'⌫',Enter:'↵'})[e.key]??e.key
   if(label.length===1){
     if(e.target.closest('button,a'))e.target.blur()
@@ -394,8 +460,11 @@ let taps=[],correction,undo,editId=0
 const lastWord=/[a-zäöüß]+$/i
 function accept(word,following){
   if(!word)return
-  const context=following?note.textContent+' ':note.textContent.replace(lastWord,'')
+  editId++
+  undo=null
+  const context=following?beforeCursor()+' ':beforeCursor().replace(lastWord,'')
   taps.length=context.length
+  learnWord(context+word)
   write(context+word+' ')
 }
 function preview(text,partial){
@@ -404,12 +473,19 @@ function preview(text,partial){
   const matches=words.filter(w=>w.startsWith(partial.toLowerCase())&&w!==partial.toLowerCase())
   return [matches[0],partial,matches[1]]
 }
+let stage='basic'
 let worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js?v=7'+(en?'&en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=8'+(en?'&en':''),{type:'module'})
   worker.onmessage=({data})=>{
+    if(data.stage){
+      stage=data.stage
+      if(data.reason)console.warn('Keyboard engine:',data.reason)
+      if(stage==='swift'){syncVocabulary();predict()}
+      return
+    }
     if(data.indexed){swipeReady=true;return}
     if(data.ready||data.extended){
       ready=true
@@ -427,12 +503,12 @@ function loadDictionary(){
     worker=null
   }
 }
-function dictionary(context,partial,points,swipe=false){
+function dictionary(context,partial,points,swipe=false,times=null){
   if(!ready)return Promise.resolve([])
   const id=++serial
   return new Promise(resolve=>{
     waiting.set(id,resolve)
-    worker.postMessage({id,context,partial,points,swipe})
+    worker.postMessage({id,context,partial,points,swipe,times})
   })
 }
 const retry=en?'Basic suggestions · retry':'Basisvorschläge · erneut laden'
@@ -465,14 +541,26 @@ function evaluateWord(text,commit=false){
         indicator.disabled=false
       }
     }
-    const decision=rankStrip(partial,await dict,lm,en)
-    // Only offer following words if neither side has a credible replacement.
-    const [left,middle,right]=decision.slots
-    if(engine&&partial.length>=2&&middle===partial&&!left&&!right&&!task.commit&&task.revision===revision&&
-       lm.some(x=>x.word.toLowerCase()===partial.toLowerCase()&&x.p>.4)){
-      const next=await engine(text,'').catch(()=>[])
-      if(next.length)return {slots:[next[0].word,partial,next[1]?.word],following:true}
+    const raw=await dict
+    if(!task.commit&&task.revision!==revision)return
+    if(ready&&stage!=='basic'&&stage!=='fallback'){
+      const id=++serial
+      const result=await new Promise(resolve=>{
+        waiting.set(id,resolve)
+        worker.postMessage({rank:true,id,context,partial,points,raw,lm})
+      })
+      if(result?.words){
+        if(task.revision===revision)boosts=result.boosts
+        const lower=partial.toLowerCase()
+        if(!task.commit&&task.revision===revision&&result.valid&&!result.fix&&partial&&lm.some(x=>!x.completion&&x.word.toLowerCase()===lower&&x.p>.9)){
+          // Keep the accepted spelling in the middle and offer the next word.
+          const next=await engine(text+' ','').catch(()=>[])
+          if(next.length)return {slots:[next[0].word,partial,next[1]?.word],following:true}
+        }
+        return nativeStrip(partial,result,lm)
+      }
     }
+    const decision=rankStrip(partial,raw,lm,en)
     return decision
   })
   task.result=queue
@@ -486,9 +574,10 @@ async function finishWord(text){
   write(draft)
   const id=editId
   const decision=await result
-  if(!decision?.fix||!note.textContent.startsWith(draft)||id!==editId)return
+  if(!beforeCursor().startsWith(draft)||id!==editId)return
+  if(!decision?.fix){learnWord(text);return}
   const fixed=text.replace(lastWord,decision.fix)+' '
-  const tail=note.textContent.slice(draft.length)
+  const tail=beforeCursor().slice(draft.length)
   if(!tail)undo={before:text,after:fixed}
   taps.splice(text.length-text.match(lastWord)[0].length,text.match(lastWord)[0].length,...Array(decision.fix.length))
   write(fixed+tail)
@@ -497,8 +586,9 @@ async function finishWord(text){
 function predict(){
   const request=++revision
   correction=null
+  boosts={}
   demo.classList.remove('correcting')
-  const text=note.textContent, partial=text.match(lastWord)?.[0]||''
+  const text=beforeCursor(), partial=text.match(lastWord)?.[0]||''
   if(text&&ready&&!extended){
     worker.postMessage({extend:true})
     extended=true
@@ -518,7 +608,12 @@ function predict(){
     evaluated=request
     correction=decision.fix?{text,word:decision.fix}:null
     demo.classList.toggle('correcting',!!correction)
-    suggestions(demo,decision.slots,decision.following)
+    const personal=!partial&&learnedNext(text)
+    if(personal){
+      const [left,centre,right]=decision.slots
+      const others=[centre,left,right].filter(w=>w&&w.toLowerCase()!==personal.toLowerCase())
+      suggestions(demo,[others[0],personal,others[1]])
+    }else suggestions(demo,decision.slots,decision.following)
   },25)
 }
 async function startModel(){
@@ -527,7 +622,7 @@ async function startModel(){
   indicator.textContent=en?'Loading English model …':'Deutsches Sprachmodell lädt …'
   try{
     loadDictionary()
-    engine=await (await import('./prediction.js?v=5')).load(en)
+    engine=await (await import('./prediction.js?v=8')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
     indicator.textContent=en?'Model active · running locally':'Sprachmodell aktiv · lokal im Browser'
     predict()
   }catch{

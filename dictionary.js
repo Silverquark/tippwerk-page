@@ -1,4 +1,5 @@
 import create from './latin.js'
+import {makeSwift} from './swift-engine.js'
 const en=new URL(self.location).searchParams.has('en')
 const core=await create()
 const input=core._input()/4,output=core._output()/4
@@ -22,7 +23,7 @@ async function open(index){
   loaded++
 }
 function lookup({partial,context,points,swipe}){
-  if(swipe)return glide(points)
+  if(swipe)return glide(sample(points))
   const word=codes(partial.toLowerCase()),prev=codes(context.trim().split(/\s+/).pop().slice(-46))
   if(word.length>=47)return []
   const mem=core.HEAP32
@@ -41,14 +42,15 @@ function lookup({partial,context,points,swipe}){
       const at=output+51*i,heap=core.HEAP32
       const w=String.fromCodePoint(...heap.subarray(at,at+heap[at+48]))
       if(!w||w.includes(' '))continue
-      results.push({word:w,score:heap[at+49]*(d?.85:1),norm:word.length?core._normalized(word.length,i):0})
+      results.push({dict:d,original:heap[at+49],flags:heap[at+50],word:w,score:heap[at+49]*(d?.85:1),norm:word.length?core._normalized(word.length,i):0})
     }
   }
   return results.sort((a,b)=>b.score-a.score)
 }
 // Build an endpoint index in short batches so normal lookups can interleave.
 const buckets=new Map(),coordinates={}
-let token=0,indexed=false
+let token=0,indexed=false,shared,neuralStarted=false
+const entries=[]
 const pendingSwipes=[]
 function indexBatch(){
   const heap=core.HEAP32
@@ -59,6 +61,7 @@ function indexBatch(){
       const word=String.fromCodePoint(...heap.subarray(input,input+n))
       const letters=word.toLowerCase().replaceAll('ß','ss')
       if(/^[a-zäöü]+$/.test(letters)&&[...letters].every(c=>coordinates[c])){
+        entries.push(word+'\t'+freq)
         const key=letters[0]+letters.at(-1)
         if(!buckets.has(key))buckets.set(key,[])
         buckets.get(key).push({word,letters,freq})
@@ -66,6 +69,7 @@ function indexBatch(){
     }
     if(!token){
       indexed=true
+      if(shared)prepare()
       postMessage({indexed:true})
       for(const data of pendingSwipes.splice(0))reply(data)
       return
@@ -81,7 +85,7 @@ function glide(points){
       const path=sample([...letters].map(c=>coordinates[c]))
       let cost=0
       for(let j=0;j<32;j++)cost+=distance(path[j],points[j])*(j===0||j===31?4:1)
-      out.push({word,score:freq*.055-cost/38})
+      out.push({word,error:cost/38,score:freq*.055-cost/38})
     }
   }
   return out.sort((a,b)=>b.score-a.score).slice(0,3)
@@ -98,7 +102,31 @@ function sample(points){
   })
 }
 
+function prepare(){
+  try{
+    for(let i=0;i<entries.length;i+=4000)shared.entries(entries.slice(i,i+4000))
+    entries.length=0
+    shared.warm()
+    postMessage({stage:'elastic'})
+    if(neuralStarted)loadNeural()
+  }catch(e){fallback(e)}
+}
+function fallback(e){
+  shared=null
+  postMessage({stage:'fallback',reason:String(e)})
+}
+function loadNeural(){
+  shared.neural().then(()=>postMessage({stage:'neural'})).catch(e=>postMessage({stage:'elastic',reason:String(e)}))
+}
 self.onmessage=({data})=>{
+  if(data.probs){shared?.context(data.context,data.probs);return}
+  if(data.neural){
+    if(!neuralStarted&&indexed&&shared)loadNeural()
+    neuralStarted=true
+    return
+  }
+  if(data.learn){shared?.learn(data.learn);return}
+
   if(data.extend){
     if(!en&&!extra)extra=open(1).then(()=>postMessage({extended:true})).catch(()=>{extra=null})
     return
@@ -107,8 +135,30 @@ self.onmessage=({data})=>{
   else reply(data)
 }
 function reply(data){
-  postMessage({id:data.id,results:lookup(data)})
+  let results
+  if(shared){
+    try{
+      if(data.rank)results=shared.rank(data)
+      else if(data.swipe&&data.times){
+        results=shared.swipe(data)
+        // Straight, precise paths can be ambiguous to the neural decoder.
+        // Require agreement with a close dictionary path before reordering.
+        const [match,runner]=glide(sample(data.points))
+        if(match?.error<11&&(!runner||runner.score<match.score-3)&&
+           match.word.toLowerCase()!==results[0]?.word.toLowerCase()){
+          results=[{...match,source:'geometry'},...results.filter(x=>x.word!==match.word)]
+        }
+      }
+    }catch(e){fallback(e)}
+  }
+  if(!results||results.length===0)results=data.rank?null:lookup(data)
+  postMessage({id:data.id,results})
 }
 await open(0)
 postMessage({ready:true})
 setTimeout(indexBatch,0)
+makeSwift(en,core,input).then(engine=>{
+  shared=engine
+  postMessage({stage:'swift'})
+  if(indexed)prepare()
+}).catch(fallback)
