@@ -254,7 +254,7 @@ function input(label,touch){
   write(label==='⌫'?[...text].slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
 }
 $('#clear').onclick=()=>{symbols=false;undo=null;editId++;write('')}
-const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar berlin').split(' ')
+const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'bin bist ist sind seid war werden kann will muss schon noch nicht in auf nach mit bei aus zum habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar Berlin').split(' ')
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function sample(points){
   const lengths=[0]
@@ -266,11 +266,14 @@ function sample(points){
     return points[j-1].map((n,k)=>n+t*(points[j][k]-n))
   })
 }
-const patterns=words.filter(w=>w.length>1).map(word=>[word,sample([...word].map(c=>centers[c]))])
+const patterns=words.filter(w=>w.length>1).map(word=>[word,sample([...word.toLowerCase()].map(c=>centers[c]))])
+function swipeCase(word,capital){
+  return capital?word[0].toUpperCase()+word.slice(1):word
+}
 function recognize(points){
   const trace=sample(points)
   const scores=patterns.map(([word,pattern])=>[word,pattern.reduce((sum,p,i)=>sum+distance(p,trace[i])*(i===0||i===31?5:1),0)])
-  return scores.sort((a,b)=>a[1]-b[1]).slice(0,3).map(([word])=>upper?word[0].toUpperCase()+word.slice(1):word)
+  return scores.sort((a,b)=>a[1]-b[1]).slice(0,3).map(([word])=>swipeCase(word,upper))
 }
 let gesture=null
 function point(event){
@@ -321,7 +324,18 @@ demo.onpointermove=e=>{
   if(!gesture.swiping)return
   gesture.key.classList.remove('pressed')
   demo.querySelector('.trail path').setAttribute('d','M'+points.slice(-32).join(' L'))
-  suggestions(demo,recognize(points))
+  if(!swipeReady){
+    suggestions(demo,recognize(points))
+  }else if(!gesture.query){
+    const active=gesture
+    active.query=true
+    dictionary(note.textContent,'',sample(points),true).then(results=>{
+      active.query=false
+      if(gesture!==active)return
+      const words=results.map(x=>swipeCase(x.word,upper))
+      suggestions(demo,words.length?words:recognize(points))
+    })
+  }
 }
 demo.onpointerup=e=>{
   if(gesture?.id!==e.pointerId)return
@@ -331,17 +345,19 @@ demo.onpointerup=e=>{
   gesture=null
   if(swiping){
     points.push(point(e))
-    const choices=recognize(points)
     const before=note.textContent.replace(/(\S)$/,'$1 ')
     const capital=upper
-    write(before+choices[0]+' ')
-    const draft=note.textContent
-    dictionary(before,'',sample(points),true).then(results=>{
-      if(!results.length||note.textContent!==draft||gesture)return
-      const choice=results[0]
-      if(choice.score < -30)return
-      const word=cap(choice.word,capital?'A':'')
-      if(word!==choices[0])write(before+word+' ')
+    const draft=before+recognize(points)[0]+' '
+    const id=editId
+    write(draft)
+    // Keep subsequent keystrokes, but never undo a manual edit or a clear.
+    dictionary(before,'',sample(points),true).then(([choice])=>{
+      if(!choice||choice.score < -30||id!==editId||!note.textContent.startsWith(draft))return
+      const fixed=before+swipeCase(choice.word,capital)+' '
+      if(fixed===draft)return
+      const tail=note.textContent.slice(draft.length)
+      taps.splice(before.length,draft.length-before.length,...Array(fixed.length-before.length))
+      write(fixed+tail)
     })
   }else input(alt||key.dataset.key,points[0])
 }
@@ -388,12 +404,13 @@ function preview(text,partial){
   const matches=words.filter(w=>w.startsWith(partial.toLowerCase())&&w!==partial.toLowerCase())
   return [matches[0],partial,matches[1]]
 }
-let worker,ready=false,extended=false,serial=0
+let worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js?v=6'+(en?'&en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=7'+(en?'&en':''),{type:'module'})
   worker.onmessage=({data})=>{
+    if(data.indexed){swipeReady=true;return}
     if(data.ready||data.extended){
       ready=true
       predict()
@@ -403,7 +420,7 @@ function loadDictionary(){
     }
   }
   worker.onerror=()=>{
-    ready=false
+    ready=swipeReady=false
     for(const resolve of waiting.values())resolve([])
     waiting.clear()
     worker.terminate()

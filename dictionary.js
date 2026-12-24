@@ -48,7 +48,8 @@ function lookup({partial,context,points,swipe}){
 }
 // Build an endpoint index in short batches so normal lookups can interleave.
 const buckets=new Map(),coordinates={}
-let token=0,indexStarted=false
+let token=0,indexed=false
+const pendingSwipes=[]
 function indexBatch(){
   const heap=core.HEAP32
   for(let i=0;i<600;i++){
@@ -63,7 +64,12 @@ function indexBatch(){
         buckets.get(key).push({word,letters,freq})
       }
     }
-    if(!token)return
+    if(!token){
+      indexed=true
+      postMessage({indexed:true})
+      for(const data of pendingSwipes.splice(0))reply(data)
+      return
+    }
   }
   setTimeout(indexBatch,1)
 }
@@ -94,11 +100,15 @@ function sample(points){
 
 self.onmessage=({data})=>{
   if(data.extend){
-    if(!indexStarted){indexStarted=true;setTimeout(indexBatch,50)}
     if(!en&&!extra)extra=open(1).then(()=>postMessage({extended:true})).catch(()=>{extra=null})
     return
   }
+  if(data.swipe&&!indexed)pendingSwipes.push(data)
+  else reply(data)
+}
+function reply(data){
   postMessage({id:data.id,results:lookup(data)})
 }
 await open(0)
 postMessage({ready:true})
+setTimeout(indexBatch,0)
