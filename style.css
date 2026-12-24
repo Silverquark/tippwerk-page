@@ -124,3 +124,8 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .strip i{position:absolute;top:0;font-style:normal}
 .strip i:before{content:attr(data-old)}
 .strip .word:has(span){overflow:visible}
+.actions{display:flex;align-items:center;gap:clamp(7px,2vw,26px)}
+.lang{font-weight:700;font-size:14px;padding:10px 4px;color:#ccc}
+.lang:hover{color:var(--accent)}
+:lang(en) #note:empty:before{content:'Type here …'}
+@media(max-width:370px){header{padding-inline:3vw}.actions .small{padding:9px}.brand{font-size:16px}}
