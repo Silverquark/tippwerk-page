@@ -4,6 +4,24 @@ const shortWords=new Set('in an zu es er im am um so da du to of is it on at be 
 const bytes=new TextEncoder()
 const valid=/^[\p{L}'-]+$/u
 
+// The browser model sees letters, not touch positions, and may guess a word from
+// the sentence alone ("rchte" → "falsche"). Only keep words close to the typing.
+function near(typed,word){
+  const a=[...typed.toLowerCase()], b=[...word.toLowerCase().replaceAll(' ','')]
+  let before=[], row=b.map((_,i)=>i+1)
+  row.unshift(0)
+  for(let i=1;i<=a.length;i++){
+    const next=[i]
+    for(let j=1;j<=b.length;j++){
+      next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]!==b[j-1]))
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])next[j]=Math.min(next[j],before[j-2]+1)
+    }
+    before=row
+    row=next
+  }
+  return row[b.length]<=Math.max(1,Math.floor(a.length*.4))
+}
+
 export async function load(en,onContext){
   const quiet=()=>{}
   const model=new Wllama({'single-thread/wllama.wasm':new URL('wllama.wasm',import.meta.url).href},{
@@ -13,14 +31,55 @@ export async function load(en,onContext){
   if(!response.ok)throw Error('Missing language model')
   await model.loadModel([await response.blob()],{n_threads:1,n_ctx:128,n_batch:128})
   const cache=new Map()
+  // Tokens held by the model. Only what follows the shared prefix is decoded,
+  // so a new letter does not recompute the sentence before it.
+  let active=[]
   async function decode(tokens,count){
-    await model.kvClear()
-    await model.decode(tokens,{})
+    let keep=0
+    while(keep<active.length&&keep<tokens.length-1&&active[keep]===tokens[keep])keep++
+    try{
+      if(!keep)await model.kvClear()
+      else if(keep<active.length)await model.kvRemove(keep,-1)
+      active=active.slice(0,keep)
+      await model.decode(tokens.slice(keep),{})
+      active=tokens.slice()
+    }catch(e){
+      active=[]
+      await model.kvClear()
+      throw e
+    }
     const top=await model.getLogits(count)
     return Promise.all(top.map(async ({token,p})=>{
       if(!cache.has(token))cache.set(token,await model.detokenize([token],true))
       return {token,p,text:cache.get(token)}
     }))
+  }
+  const special=async name=>(await model.tokenize(name,true))[0]
+  const [begin,correct,complete,end]=en?[]:await Promise.all(['<XBU>','<XBC>','<|reserved_0|>','<XEC>'].map(special))
+  // Beam search of the app (correctWith in LatinLM.cpp). A word only counts with
+  // its end marker, and its probability covers every part.
+  async function search(prompt,completion,stale){
+    const least=completion?.1:.05, done=[]
+    let beams=[{tokens:[],word:'',p:1}], total=0
+    for(let step=0;beams.length;step++){
+      const next=[]
+      for(const beam of beams){
+        if(stale())return done
+        for(const {token,p,text} of await decode([...prompt,...beam.tokens],4)){
+          const q=beam.p*p
+          if(token===end){
+            const word=beam.word.trim()
+            if(word&&!word.includes('\uFFFD')){done.push({word,p:q,completion});total+=q}
+          }else if(text&&!/^<.*>$/.test(text)&&(step||text.startsWith(' ')))
+            next.push({tokens:[...beam.tokens,token],word:beam.word+text,p:q})
+        }
+      }
+      if(done.length&&1-total<least)break
+      const best=Math.max(0,...done.map(x=>x.p))
+      beams=step>=4?[]:next.sort((a,b)=>b.p-a.p).slice(0,2)
+        .filter((x,i)=>x.p>=Math.max(least,best*.027)||(!done.length&&!i&&x.p>=.004))
+    }
+    return done.sort((a,b)=>b.p-a.p).slice(0,3)
   }
   async function nextWords(base){
     const choices=[]
@@ -43,9 +102,20 @@ export async function load(en,onContext){
     }
     return choices
   }
+  // Cut long texts at a word boundary and keep that start while they grow.
+  // Otherwise every word would shift the start and miss the cached prefix.
+  let anchor=''
+  function trimmed(text){
+    if(text.length<=144){anchor='';return text}
+    const at=anchor?text.lastIndexOf(anchor):-1
+    if(at>=0&&text.length-at<=144)return text.slice(at)
+    const window=text.slice(-100).replace(/^\S*\s+(?=\S)/,'')
+    anchor=window.slice(0,24)
+    return window
+  }
   let previous,top
-  return async (context,partial)=>{
-    const base=(await model.tokenize(context.trimEnd(),false)).slice(-80)
+  return async (context,partial,stale=()=>false)=>{
+    const base=(await model.tokenize(trimmed(context.trimEnd()),false)).slice(-80)
     if(model.getBOS()>=0)base.unshift(model.getBOS())
     if(!base.length)return []
     if(previous!==context){
@@ -55,37 +125,14 @@ export async function load(en,onContext){
         .map(x=>({word:x.text.slice(1),p:x.p})))
     }
     if(!partial)return nextWords(base)
-    if(en)return top.slice(0,60).filter(x=>x.text.startsWith(' ')&&valid.test(x.text.slice(1)))
-      .map(x=>({word:x.text.slice(1),p:x.p}))
-    const chars=[...partial.toLowerCase().slice(-26)].map(c=>{
-      const name=({ä:'AE',ö:'OE',ü:'UE',ß:'SS'})[c]||c.toUpperCase()
-      return '<CHAR_'+name+'>'
-    }).join('')
-    const results=[]
-    for(const marker of ['<|reserved_0|>','<XBC>']){
-      if(marker==='<XBC>'&&partial.length<2)continue
-      const prompt=[...base,...await model.tokenize('<XBU>'+chars+marker,true)]
-      const top=await decode(prompt,12)
-      for(const [i,piece] of top.entries()){
-        let word=piece.text.trim()
-        if(!valid.test(word))continue
-        let p=piece.p
-        // Follow likely subwords to the end-of-correction marker.
-        if(i===0&&word.length<=partial.length+1){
-          const seq=[...prompt,piece.token]
-          for(let step=0;step<4;step++){
-            const [tail]=await decode(seq,1)
-            if(!valid.test(tail.text))break
-            word+=tail.text
-            p*=tail.p
-            seq.push(tail.token)
-          }
-        }
-        const completion=marker!=='<XBC>'
-        if(completion&&!word.toLowerCase().startsWith(partial.toLowerCase()))continue
-        if(word.length>=partial.length-1)results.push({word,p,completion})
-      }
-    }
-    return results
+    // The English model has no spelling correction. Its next words still rank
+    // dictionary matches through onContext.
+    if(en||partial.length>24||stale())return []
+    const chars=await Promise.all([...partial.toLowerCase()].map(c=>
+      special('<CHAR_'+(({ä:'AE',ö:'OE',ü:'UE',ß:'SS'})[c]||c.toUpperCase())+'>')))
+    const prompt=[...base,begin,...chars]
+    const fixes=partial.length<2?[]:(await search([...prompt,correct],false,stale)).filter(x=>near(partial,x.word))
+    if(stale())return []
+    return [...fixes,...await search([...prompt,complete],true,stale)]
   }
 }

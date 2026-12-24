@@ -50,7 +50,14 @@ function rankStrip(partial,raw,lm,en=false){
 function nativeStrip(partial,{words,fix,valid},lm=[]){
   const [best,second,third]=words
   if(!partial)return {slots:[second,best,third]}
-  if(fix&&best)return {slots:[partial,best,second],fix:best}
+  if(fix&&best){
+    // A dictionary-only guess gives way to a word the model is sure is being typed
+    // ("Hal" → "Hallo", not "Hält").
+    const sure=lm.find(x=>x.completion&&x.p>=.5&&x.word.toLowerCase().startsWith(partial.toLowerCase()))
+    const known=lm.some(x=>!x.completion&&x.p>=.05&&x.word.toLowerCase()===best.toLowerCase())
+    if(sure&&!known&&sure.word!==best)return {slots:[partial,sure.word,best],fix:sure.word}
+    return {slots:[partial,best,second],fix:best}
+  }
   if(!valid&&partial.length>=2){
     const lower=partial.toLowerCase()
     const completion=lm.find(x=>x.completion&&x.p>=.15&&x.word.length>partial.length&&x.word.toLowerCase().startsWith(lower))

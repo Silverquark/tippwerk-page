@@ -44,6 +44,12 @@ async function test(type,en){
       await page.evaluate(()=>write('I am '))
       await wait()
       assert.ok(await page.evaluate(()=>demo.querySelectorAll('.strip button')[1].dataset.word))
+      // The likeliest next word is no spelling correction.
+      for(const text of ['I am goibg','I would like','Thank yiu']){
+        await page.evaluate(t=>{taps=[];write(t)},text)
+        await wait()
+        assert.equal(await page.evaluate(()=>correction?.word),{'I am goibg':'going','Thank yiu':'you'}[text],text)
+      }
       console.log(type.name(),'English predictions ready')
       return
     }
@@ -54,7 +60,7 @@ async function test(type,en){
       ['Hsllo','Hallo','Hallo'],['Das ist wikrlich','wirklich','wirklich'],
       ['Wie geht es','es'],['Tastat','Tastatur','Tastatur'],['Dsnke','Danke','Danke'],
       ['Ich möch','möchte','möchte'],['Ich habe','habe'],['Ich hbae','habe','habe'],
-      ['Es gäbe','gäbe'],['Ich möchte Kaf','Kaffee']
+      ['Es gäbe','gäbe'],['Ich gehe aufden','auf den','auf den'],['Alter, du hast rchte','echte','echte'],['Ich möchte Kaf','Kaffee']
     ]){
       await page.evaluate(t=>{taps=[];write(t)},text)
       await wait()
@@ -64,6 +70,13 @@ async function test(type,en){
     for(const c of 'Hsllo')await key(c).tap()
     await key('Deutsch').tap()
     await page.waitForFunction(()=>note.textContent==='Hallo ',null,{timeout:3000})
+    await key('⌫').tap()
+    assert.equal(await note(),'Hsllo')
+    // A correction taken back is not repeated on the next space.
+    await wait()
+    await key('Deutsch').tap()
+    await page.waitForTimeout(500)
+    assert.equal(await note(),'Hsllo ')
     await key('⌫').tap()
     assert.equal(await note(),'Hsllo')
     const {x,y,width,height}=await key('Deutsch').boundingBox()
@@ -117,7 +130,7 @@ async function test(type,en){
     assert.equal(await page.evaluate(()=>demo.querySelectorAll('.strip button')[1].dataset.word),'Tippwort')
     assert.equal(await page.evaluate(()=>seenWords.get('Tippwort')),2)
     await clear()
-    assert.equal(await page.evaluate(()=>seenWords.size),0)
+    assert.equal(await page.evaluate(()=>seenWords.size+rejected.size),0)
     console.log(type.name(),'German predictions, undo, delete restore, cursor and session learning OK')
     assert.deepEqual(errors,[])
   }finally{await browser.close()}

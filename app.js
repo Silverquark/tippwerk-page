@@ -229,7 +229,7 @@ function write(text){
   predict()
 }
 // Session-only vocabulary. Count completed manual entries, never automatic fixes.
-const seenWords=new Map(),pairs=new Map()
+const seenWords=new Map(),pairs=new Map(),rejected=new Set()
 function learnedNext(text){
   const previous=text.trimEnd().match(lastWord)?.[0].toLowerCase()
   if(!previous)return
@@ -277,6 +277,7 @@ function input(label,touch){
   let text=beforeCursor()
   if(label==='⌫'&&undo?.after===text){
     const original=undo.before
+    rejected.add(original.match(lastWord)?.[0])
     undo=null
     write(original)
     return
@@ -303,7 +304,7 @@ function input(label,touch){
   }
   write(label==='⌫'?characters(text).slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
 }
-$('#clear').onclick=()=>{seenWords.clear();pairs.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
+$('#clear').onclick=()=>{seenWords.clear();pairs.clear();rejected.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
 const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'bin bist ist sind seid war werden kann will muss schon noch nicht in auf nach mit bei aus zum habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar Berlin').split(' ')
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function sample(points){
@@ -466,6 +467,7 @@ function accept(word,following){
   undo=null
   const context=following?beforeCursor()+' ':beforeCursor().replace(lastWord,'')
   taps.length=context.length
+  if(!following&&beforeCursor()===context+word)rejected.add(word)
   learnWord(context+word)
   write(context+word+' ')
 }
@@ -539,7 +541,7 @@ function evaluateWord(text,commit=false){
     if(!task.commit&&task.revision!==revision)return
     let lm=[]
     if(engine){
-      try{lm=await engine(context,partial)}
+      try{lm=await engine(context,partial,()=>!task.commit&&task.revision!==revision)}
       catch{
         engine=null
         indicator.textContent=retry
@@ -562,10 +564,13 @@ function evaluateWord(text,commit=false){
           const next=await engine(text+' ','').catch(()=>[])
           if(next.length)return {slots:[next[0].word,partial,next[1]?.word],following:true}
         }
+        // A correction the user took back is not made again.
+        if(rejected.has(partial))result.fix=false
         return nativeStrip(partial,result,lm)
       }
     }
     const decision=rankStrip(partial,raw,lm,en)
+    if(rejected.has(partial))decision.fix=null
     return decision
   })
   task.result=queue
@@ -619,7 +624,7 @@ function predict(){
       const others=[centre,left,right].filter(w=>w&&w.toLowerCase()!==personal.toLowerCase())
       suggestions(demo,[others[0],personal,others[1]])
     }else suggestions(demo,decision.slots,decision.following)
-  },25)
+  },8)
 }
 async function startModel(){
   if(engine||indicator.disabled)return
@@ -627,7 +632,7 @@ async function startModel(){
   indicator.textContent=en?'Loading English model …':'Deutsches Sprachmodell lädt …'
   try{
     loadDictionary()
-    engine=await (await import('./prediction.js?v=8')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
+    engine=await (await import('./prediction.js?v=9')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
     indicator.textContent=en?'Model active · running locally':'Sprachmodell aktiv · lokal im Browser'
     predict()
   }catch{
