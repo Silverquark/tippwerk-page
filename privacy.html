@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datenschutz – Tippwerk</title>
+<meta name="description" content="Datenschutzerklärung für die iOS-Tastatur Tippwerk.">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:Manrope;src:url(manrope-latin-wght-normal.woff2)}
+*{box-sizing:border-box}
+:root{--accent:#ff6a2b;background:#0b0b0c;color:#faf9f7;font:16px/1.65 Manrope,sans-serif}
+body{margin:0;padding:0}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:24px max(6vw,(100vw - 820px)/2)}
+footer{border-top:1px solid #ffffff20;margin-top:64px;font-size:14px;color:#aaa}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.05em;font-size:23px;color:inherit;text-decoration:none}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.lang{border:1px solid #ffffff40;border-radius:40px;padding:8px 16px;font-size:14px;font-weight:700;color:#faf9f7;background:#141415}
+.lang:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+main{max-width:820px;margin:0 auto;padding:32px max(6vw,24px) 0}
+.eyebrow{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.02em;margin-bottom:8px}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.1;letter-spacing:-.04em;margin:0 0 12px}
+.lead{color:#b9b8ba;font-size:19px;margin:0 0 40px}
+h2{font-size:21px;letter-spacing:-.02em;margin:34px 0 10px}
+p,li{color:#cfced0;margin:0 0 14px}
+ul{padding-left:20px}
+.card{background:#141416;border:1px solid #ffffff1a;border-radius:18px;padding:22px 24px;margin:28px 0}
+.card p:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <a href="./" class="brand"><img src="icon.svg" alt="" width="36">Tippwerk</a>
+  <a class="lang" lang="en" hreflang="en" href="privacy-en.html">EN</a>
+</header>
+<main>
+  <div class="eyebrow">Datenschutzerklärung</div>
+  <h1>Deine Worte bleiben bei dir.</h1>
+  <p class="lead">Tippwerk erhebt, speichert und überträgt keinerlei personenbezogene Daten oder Eingaben an Server.</p>
+
+  <div class="card">
+    <p><strong>Kurzfassung:</strong> Kein Tracking, keine Analyse-SDKs, keine Cloud-Synchronisation, keine Werbung. Tippen, Wischen, Autokorrektur, Wortvorschläge und Diktieren laufen vollständig lokal auf deinem iPhone.</p>
+  </div>
+
+  <h2>1. Tastatureingaben &amp; lokales Lernen</h2>
+  <p>Alles, was du mit Tippwerk tippst oder wischst, wird ausschließlich im Arbeitsspeicher bzw. lokal im geschützten App-Speicher deines Geräts verarbeitet. Eigene Wörterbucheinträge, gelernte Wörter, Einstellungen und Themes verlassen dein iPhone nicht und können jederzeit in der App gelöscht werden.</p>
+
+  <h2>2. Warum fragt iOS nach „Vollem Zugriff“?</h2>
+  <p>iOS erfordert die Berechtigung „Voller Zugriff“, damit die Tastaturerweiterung auf Funktionen wie haptisches Feedback, gemeinsame Einstellungen und Sprachmodelle im App-Container sowie den einmaligen Download des Offline-Sprachmodells zugreifen kann. Tippwerk sendet dabei zu keinem Zeitpunkt Tastenanschläge oder eingegebenen Text über das Netzwerk.</p>
+
+  <h2>3. Spracheingabe &amp; Mikrofon</h2>
+  <p>Wenn du die Diktierfunktion nutzt, erfolgt die Spracherkennung vollständig offline auf deinem Gerät (On-Device-Modell). Eine Internetverbindung wird nur einmalig benötigt, wenn du das Sprachmodell aktiv herunterlädst (direkt von Hugging Face). Audiodaten werden weder dauerhaft gespeichert noch an Dritte übertragen.</p>
+
+  <h2>4. Open Source &amp; Transparenz</h2>
+  <p>Der vollständige Quellcode von Tippwerk ist öffentlich einsehbar unter <a href="https://github.com/tippwerk/tippwerk-app">github.com/tippwerk/tippwerk-app</a> (Apache-2.0-Lizenz).</p>
+
+  <h2>5. Kontakt &amp; Support</h2>
+  <p>Bei Fragen zum Datenschutz oder zur App erreichst du das Projekt über <a href="https://github.com/tippwerk/tippwerk-app/issues">GitHub Issues</a>.</p>
+</main>
+<footer>
+  <span>Tippwerk · Stand: Dezember 2026</span>
+  <a href="./">Zur Startseite</a>
+</footer>
+</body>
+</html>

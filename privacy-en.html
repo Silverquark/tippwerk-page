@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy – Tippwerk</title>
+<meta name="description" content="Privacy policy for the Tippwerk iOS keyboard.">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:Manrope;src:url(manrope-latin-wght-normal.woff2)}
+*{box-sizing:border-box}
+:root{--accent:#ff6a2b;background:#0b0b0c;color:#faf9f7;font:16px/1.65 Manrope,sans-serif}
+body{margin:0;padding:0}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:24px max(6vw,(100vw - 820px)/2)}
+footer{border-top:1px solid #ffffff20;margin-top:64px;font-size:14px;color:#aaa}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.05em;font-size:23px;color:inherit;text-decoration:none}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.lang{border:1px solid #ffffff40;border-radius:40px;padding:8px 16px;font-size:14px;font-weight:700;color:#faf9f7;background:#141415}
+.lang:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+main{max-width:820px;margin:0 auto;padding:32px max(6vw,24px) 0}
+.eyebrow{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.02em;margin-bottom:8px}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.1;letter-spacing:-.04em;margin:0 0 12px}
+.lead{color:#b9b8ba;font-size:19px;margin:0 0 40px}
+h2{font-size:21px;letter-spacing:-.02em;margin:34px 0 10px}
+p,li{color:#cfced0;margin:0 0 14px}
+ul{padding-left:20px}
+.card{background:#141416;border:1px solid #ffffff1a;border-radius:18px;padding:22px 24px;margin:28px 0}
+.card p:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <a href="en.html" class="brand"><img src="icon.svg" alt="" width="36">Tippwerk</a>
+  <a class="lang" lang="de" hreflang="de" href="privacy.html">DE</a>
+</header>
+<main>
+  <div class="eyebrow">Privacy Policy</div>
+  <h1>Your words stay with you.</h1>
+  <p class="lead">Tippwerk does not collect, store, or transmit any personal data or typed text to external servers.</p>
+
+  <div class="card">
+    <p><strong>In short:</strong> No tracking, no analytics SDKs, no cloud sync, no ads. Typing, swipe input, autocorrect, next-word predictions, and voice dictation all run locally on your iPhone.</p>
+  </div>
+
+  <h2>1. Keystrokes &amp; On-Device Learning</h2>
+  <p>Everything you type or swipe in Tippwerk is processed exclusively on your device. Personal dictionary entries, learned words, settings, and custom themes remain in your iPhone's local app container and can be cleared inside the app at any time.</p>
+
+  <h2>2. Why Does iOS Ask for “Full Access”?</h2>
+  <p>iOS requires the “Allow Full Access” permission so the keyboard extension can provide haptic feedback, share settings and language models with the container app, and let you download the optional offline speech model. Tippwerk never transmits keystrokes or typed text over the network.</p>
+
+  <h2>3. Voice Input &amp; Microphone</h2>
+  <p>When you use voice dictation, speech recognition runs entirely on-device. An internet connection is only used once if you choose to download the offline speech model (hosted on Hugging Face). Audio is never stored permanently or sent to third parties.</p>
+
+  <h2>4. Open Source &amp; Transparency</h2>
+  <p>Tippwerk's complete source code is publicly available at <a href="https://github.com/tippwerk/tippwerk-app">github.com/tippwerk/tippwerk-app</a> under the Apache 2.0 License.</p>
+
+  <h2>5. Contact &amp; Support</h2>
+  <p>If you have questions about privacy or need support, please reach out via <a href="https://github.com/tippwerk/tippwerk-app/issues">GitHub Issues</a>.</p>
+</main>
+<footer>
+  <span>Tippwerk · Updated December 2026</span>
+  <a href="en.html">Back to home</a>
+</footer>
+</body>
+</html>
