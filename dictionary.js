@@ -121,7 +121,7 @@ function loadNeural(){
 self.onmessage=({data})=>{
   if(data.probs){shared?.context(data.context,data.probs);return}
   if(data.neural){
-    if(!neuralStarted&&indexed&&shared)loadNeural()
+    if(!neuralStarted)setTimeout(indexBatch,0)
     neuralStarted=true
     return
   }
@@ -156,7 +156,6 @@ function reply(data){
 }
 await open(0)
 postMessage({ready:true})
-setTimeout(indexBatch,0)
 makeSwift(en,core,input).then(engine=>{
   shared=engine
   postMessage({stage:'swift'})

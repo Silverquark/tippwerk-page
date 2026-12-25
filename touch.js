@@ -147,10 +147,11 @@ function moveControl(g,p){
     return true
   }
   if(g.original){
-    if(!g.repeating&&Math.abs(dx)>14){
+    if(!g.repeating&&(Math.abs(dx)>14||g.steps!==undefined)){
       clearTimeout(g.timer)
       const n=Math.max(0,Math.trunc(-dx/16))
-      if(n!==g.steps)write(g.original.slice(0,Math.max(0,g.original.length-n)).join(''))
+      const text=dx>-8?g.before:g.original.slice(0,Math.max(0,g.original.length-n)).join('')
+      if(text!==beforeCursor())write(text)
       g.steps=n
     }
     return true

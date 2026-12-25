@@ -22,6 +22,7 @@ function suggestions(board,words,following=false){
   board.querySelectorAll('.strip button').forEach((el,i)=>{
     // Text removed by a delete swipe takes the left slot, as in the app.
     const removed=i===0&&board.restorable
+    el.disabled=false
     el.toggleAttribute('data-restore',!!removed)
     el.toggleAttribute('data-following',!removed&&following&&i!==1)
     changeWord(el,removed?'↺ '+removed.trim().replace(/\s+/g,' '):words[i]||'')
@@ -46,45 +47,10 @@ function changeWord(button,next){
   ghost.dataset.old=old
   ghost.setAttribute('aria-hidden','true')
   button.append(ghost)
-  const width=layer.scrollWidth, previous=ghost.scrollWidth
-  const limit=button.clientWidth-parseFloat(getComputedStyle(button).paddingLeft)-parseFloat(getComputedStyle(button).paddingRight)
-  const play=(el,frames,duration,easing='ease-in-out',delay=0)=>
-    el.animate(frames,{duration,easing,delay,fill:'both'})
-  let shared=0
-  while(shared<old.length&&old[shared]===next[shared])shared++
-  let last
-  if(Math.max(width,previous)>limit){
-    play(ghost,{opacity:[1,0]},180)
-    last=play(layer,{opacity:[0,1]},180)
-  }else if(!shared){
-    const em=parseFloat(getComputedStyle(button).fontSize)
-    const duration=220+200*Math.min(1,Math.max(.2,Math.max(width,previous)*17/(80*em)))
-    // Complementary feathered masks travel together across both centred labels.
-    const band=22*em/17, extent=Math.max(width,previous)
-    for(const el of [ghost,layer]){
-      const colors=el===layer?'#000,transparent':'transparent,#000'
-      el.style.maskImage='linear-gradient(to right,'+colors.split(',')[0]+' calc(50% - '+band/2+'px),'+colors.split(',')[1]+' calc(50% + '+band/2+'px))'
-      el.style.maskSize=(2*extent+2*band)+'px 100%'
-      el.style.maskRepeat='no-repeat'
-      const mid=(el.offsetWidth-2*extent-2*band)/2
-      const travel=(extent+band)/2
-      last=play(el,{maskPosition:[(mid-travel)+'px 0',(mid+travel)+'px 0']},duration)
-    }
-  }else{
-    const suffix=document.createElement('span')
-    suffix.textContent=next.slice(shared)
-    layer.textContent=next.slice(0,shared)
-    layer.append(suffix,ghost)
-    ghost.dataset.old=old.slice(shared)
-    ghost.style.left=suffix.offsetLeft+'px'
-    const shift=(width-previous)/2
-    play(layer,{transform:['translateX('+shift+'px)','translateX(0)']},240)
-    play(ghost,{opacity:[1,0],transform:['scale(1)','scale(.5)']},140,'ease-in')
-    last=play(suffix,{opacity:[0,1],transform:['scale(.5)','scale(1)']},200,'ease-out',60)
-  }
-  last.onfinish=()=>{
-    if(layer.parentNode===button)button.textContent=next
-  }
+  // Both layers stay centred. No layout reads or per-frame mask painting.
+  ghost.animate({opacity:[1,0]},{duration:100,fill:'forwards'})
+  const fade=layer.animate({opacity:[0,1]},{duration:110})
+  fade.onfinish=()=>ghost.remove()
 }
 function draw(board,upper=true,symbols=false){
   if(!board.querySelector('.strip')){
@@ -159,9 +125,11 @@ document.querySelectorAll('.themes button').forEach((button,i,all)=>{
   }
 })
 
-// A relaxed arc from H to A, a small loop for the double L, then up to O.
+// Round the double L into O in one continuous turn.
 const path=swipe.querySelector('.trail path')
-path.setAttribute('d',en?'M241 80 Q129 10 102 26 T359 80 C368 64 345 77 359 80 L340 26':'M201 80 C155 72 16 65 21 81 S254 98 309 80 C327 74 308 61 305 79 Q307 56 309 26')
+path.setAttribute('d',en
+  ? 'M241 80 C190 48 102 9 102 26 S292 102 341 88 C366 81 359 59 340 26'
+  : 'M201 80 C155 72 16 65 21 81 S240 103 290 88 C310 82 309 65 309 26')
 const length=path.getTotalLength()
 const tip=document.createElementNS('http://www.w3.org/2000/svg','circle')
 tip.setAttribute('r',5)
@@ -452,6 +420,7 @@ document.addEventListener('keydown',e=>{
   if(label.length===1){
     if(e.target.closest('button,a'))e.target.blur()
     e.preventDefault()
+    beginDemo()
     input(label)
   }
 })
@@ -483,7 +452,7 @@ let worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js?v=8'+(en?'&en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=9'+(en?'&en':''),{type:'module'})
   worker.onmessage=({data})=>{
     if(data.stage){
       stage=data.stage
@@ -531,12 +500,12 @@ function evaluateWord(text,commit=false){
   const context=text.slice(0,text.length-partial.length)
   const points=[...partial.toLowerCase()].map((c,i)=>taps[context.length+i]||centers[c]||[-1,-1])
   const dict=dictionary(context,partial,points)
-  // Show dictionary hits immediately, even when the previous inference is running.
-  dict.then(raw=>{
+  // Only preview dictionary hits if ranking takes perceptibly longer.
+  dict.then(raw=>setTimeout(()=>{
     if(raw.length&&revision===task.revision&&!gesture?.swiping&&evaluated!==revision){
       suggestions(demo,rankStrip(partial,raw,[],en).slots)
     }
-  })
+  },130))
   queue=queue.then(async()=>{
     if(!task.commit&&task.revision!==revision)return
     let lm=[]
@@ -597,7 +566,6 @@ function predict(){
   const request=++revision
   correction=null
   boosts={}
-  demo.classList.remove('correcting')
   const text=beforeCursor(), partial=text.match(lastWord)?.[0]||''
   if(text&&ready&&!extended){
     worker.postMessage({extend:true})
@@ -605,12 +573,21 @@ function predict(){
   }
   clearTimeout(debounce)
   if(!text||(!engine&&!ready)){
+    demo.classList.remove('correcting')
     suggestions(demo,preview(text,partial))
     return
   }
-  // Old words must not be selectable for the new prefix.
-  const displayed=[...demo.querySelectorAll('.strip button:not([data-following])')].map(b=>b.dataset.word)
-  suggestions(demo,partial?[displayed.find(w=>w?.toLowerCase().startsWith(partial.toLowerCase())&&w!==partial),partial,'']:[])
+  // Hold the previous frame until the replacement is ready, without
+  // accepting stale completions. Undo must be available immediately.
+  if(demo.restorable){
+    demo.classList.remove('correcting')
+    suggestions(demo,[])
+  }
+  else demo.querySelectorAll('.strip button').forEach(button=>{
+    button.disabled=true
+    if(button.hasAttribute('data-restore'))changeWord(button,'')
+    button.removeAttribute('data-restore')
+  })
   debounce=setTimeout(async()=>{
     if(request!==revision)return
     const decision=await evaluateWord(text)
@@ -641,12 +618,8 @@ async function startModel(){
   }
 }
 indicator.onclick=startModel
-if(!navigator.connection?.saveData){
-  const observer=new IntersectionObserver(([entry])=>{
-    if(entry.isIntersecting){
-      observer.disconnect()
-      startModel()
-    }
-  },{rootMargin:'200px'})
-  observer.observe(demo)
+// Scrolling through the landing page should never allocate the engines.
+function beginDemo(){
+  if(!navigator.connection?.saveData&&!worker)startModel()
 }
+demo.addEventListener('pointerdown',beginDemo,{once:true})

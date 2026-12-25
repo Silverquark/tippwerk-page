@@ -124,7 +124,9 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .strip button[data-restore]:first-child>.word{left:9.5cqw;max-width:calc(100% - 10cqw)}
 .strip i{position:absolute;top:0;font-style:normal}
 .strip i:before{content:attr(data-old)}
-.strip .word:has(span){overflow:visible}
+.strip button:disabled{cursor:default;-webkit-text-fill-color:currentColor}
+#demo .delete-tip{font-size:15px;line-height:1.55;max-width:48ch;margin:16px auto 0;color:#ccc}
+.delete-tip strong{color:var(--accent)}
 .actions{display:flex;align-items:center;gap:clamp(7px,2vw,26px)}
 .lang{font-weight:700;font-size:14px;padding:10px 4px;color:#ccc}
 .lang:hover{color:var(--accent)}

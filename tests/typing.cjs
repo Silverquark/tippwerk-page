@@ -30,7 +30,9 @@ async function test(type,en){
     if(!process.argv[2])await page.route('https://demo.test/**',r=>r.request().url().includes('/chunk/')?r.fallback():r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}))
     await page.goto((process.argv[2]||'https://demo.test/')+(en?'en':'index')+'.html?v=9')
     await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
-    await page.waitForFunction(()=>!!engine&&stage==='elastic',null,{timeout:60000})
+    assert.equal(await page.evaluate(()=>!!worker||!!engine),false)
+    await page.locator('#model').tap()
+    await page.waitForFunction(()=>!!engine&&stage==='swift'&&ready,null,{timeout:60000})
     const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
     const note=()=>page.locator('#note').textContent()
     const clear=()=>page.locator('#clear').tap()
@@ -88,18 +90,26 @@ async function test(type,en){
     assert.equal(await note(),'Hslalo')
     // Delete swipe: the removed text can be put back from the left slot.
     const strip=()=>page.evaluate(()=>[...demo.querySelectorAll('.strip button')].map(b=>b.dataset.word))
-    async function deleteSwipe(steps){
+    async function deleteSwipe(steps,reverse=false){
       const box=await key('⌫').boundingBox(), pad=await page.locator('#demo .pad').boundingBox()
       const px=box.x+box.width/2, py=box.y+box.height/2
       await page.mouse.move(px,py)
       await page.mouse.down()
       await page.mouse.move(px-(steps*16+4)*pad.width/402,py,{steps:8})
       assert.ok(!(await strip())[0].startsWith('↺'),'no offer before lifting')
+      if(reverse){
+        assert.equal(await note(),'Hallo ')
+        await page.mouse.move(px,py,{steps:8})
+      }
       await page.mouse.up()
     }
     await clear()
     await page.evaluate(()=>write('Hallo schöne Welt '))
     await wait()
+    assert.equal(await page.evaluate(()=>swipeReady),false)
+    await deleteSwipe(11,true)
+    assert.equal(await note(),'Hallo schöne Welt ')
+    assert.ok(!(await strip())[0].startsWith('↺'))
     await deleteSwipe(11)
     assert.equal(await note(),'Hallo ')
     assert.equal((await strip())[0],'↺ schöne Welt')
