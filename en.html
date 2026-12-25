@@ -6,7 +6,7 @@
 <title>Tippwerk – Your iOS keyboard</title>
 <meta name="description" content="The familiar feel of the iOS keyboard with extra gestures and custom themes. Tippwerk processes your words on your device.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script defer src="ranking.js?v=9"></script>
 <script defer src="touch.js?v=11"></script>
 <script defer src="app.js?v=19"></script>
@@ -16,7 +16,7 @@
 <header>
 <a href="#start" class="brand"><img src="icon.svg" alt="" width="40">Tippwerk</a>
 <nav aria-label="Main navigation"><a href="#funktionen">Features</a><a href="#design">Design</a><a href="#privat">Privacy</a></nav>
-<div class="actions"><a class="lang" lang="de" hreflang="de" href="./" aria-label="Deutsch">DE</a><a href="#demo" class="small">Try it <span aria-hidden="true">↓</span></a>
+<div class="actions"><a class="lang" lang="de" hreflang="de" href="./" aria-label="Deutsch">DE</a><a href="#demo" class="small">Try it <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
 </div></header>
 <main>
 <section id="start">
@@ -27,10 +27,10 @@
 <p>The familiar feel of the iOS keyboard.<br>With extra gestures and custom themes.</p>
 <div class="hero-links">
 <a class="button" href="#demo"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Try the keyboard</a>
-<a class="source" href="https://github.com/tippwerk/tippwerk-app"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>Open source on GitHub <span aria-hidden="true">↗</span></a>
+<a class="source" href="https://github.com/tippwerk/tippwerk-app"><svg class="github-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>Open source on GitHub <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 </div>
 </div>
-<a class="scroll" href="#funktionen"><b>↓</b> Scroll to explore</a>
+<a class="scroll" href="#funktionen"><b><svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></b> Scroll to explore</a>
 <div class="rig">
 <div class="phone">
 <div class="screen">
@@ -47,8 +47,8 @@
 <div class="gallery-head"><h2 id="gallery-title">Small gestures.<br><span>Big impact.</span></h2>
 <div class="gallery-controls">
 <button class="pause" aria-label="Pause animations"></button>
-<button class="prev" aria-label="Previous feature" disabled>←</button>
-<button class="next" aria-label="Next feature">→</button>
+<button class="prev" aria-label="Previous feature" disabled><svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+<button class="next" aria-label="Next feature"><svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 </div></div>
 <div class="gallery" tabindex="0" role="group" aria-labelledby="gallery-title">
 <article class="erase"><h3>Delete & restore</h3><p>Deleted too much? Slide back to restore it.</p>
@@ -66,8 +66,8 @@
 <article class="learning"><h3>Learns from you</h3><p>Type “Hello Juna” a few times. Next time you type “Hello”, Tippwerk suggests her name.</p>
 <div class="scene" inert aria-hidden="true"><div class="salutation"></div><div class="keyboard"></div></div></article>
 </div></section>
-<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Your <span>colours.</span></h2><p>Choose a theme for the preview and try it out on the keyboard below.</p><div class="themes" role="group" aria-label="Keyboard theme"><button aria-pressed="true">Graphite</button><button aria-pressed="false">Light</button><button aria-pressed="false">Catppuccin</button></div><a class="detail" href="#demo">Try this theme <span aria-hidden="true">↓</span></a></div><div class="showcase" inert><div class="keyboard"></div></div></section>
-<section id="privat"><div class="copy"><div class="eyebrow">Privacy</div><h2>Stays <span>with you.</span></h2><p>Autocorrect and predictions run on your iPhone. Dictation works offline too, once you download the speech model.</p><a class="detail" href="privacy-en.html">Read the privacy policy <span aria-hidden="true">→</span></a></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
+<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Your <span>colours.</span></h2><p>Choose a theme for the preview and try it out on the keyboard below.</p><div class="themes" role="group" aria-label="Keyboard theme"><button aria-pressed="true"><svg class="swatch" aria-hidden="true" viewBox="0 0 70 41"><rect x="4" y="4" width="10" height="9" rx="2.6"/><rect x="17" y="4" width="10" height="9" rx="2.6"/><rect x="30" y="4" width="10" height="9" rx="2.6"/><rect x="43" y="4" width="10" height="9" rx="2.6"/><rect x="56" y="4" width="10" height="9" rx="2.6"/><rect x="4" y="16" width="10" height="9" rx="2.6"/><rect x="17" y="16" width="10" height="9" rx="2.6"/><rect x="30" y="16" width="10" height="9" rx="2.6"/><rect x="43" y="16" width="10" height="9" rx="2.6"/><rect x="56" y="16" width="10" height="9" rx="2.6"/><rect x="4" y="28" width="13" height="9" rx="2.6"/><rect x="20" y="28" width="26" height="9" rx="2.6"/><rect x="49" y="28" width="17" height="9" rx="2.6"/><path d="m54 32 2.5 2.5 5-5"/></svg>Graphite</button><button aria-pressed="false"><svg class="swatch" aria-hidden="true" viewBox="0 0 70 41"><rect x="4" y="4" width="10" height="9" rx="2.6"/><rect x="17" y="4" width="10" height="9" rx="2.6"/><rect x="30" y="4" width="10" height="9" rx="2.6"/><rect x="43" y="4" width="10" height="9" rx="2.6"/><rect x="56" y="4" width="10" height="9" rx="2.6"/><rect x="4" y="16" width="10" height="9" rx="2.6"/><rect x="17" y="16" width="10" height="9" rx="2.6"/><rect x="30" y="16" width="10" height="9" rx="2.6"/><rect x="43" y="16" width="10" height="9" rx="2.6"/><rect x="56" y="16" width="10" height="9" rx="2.6"/><rect x="4" y="28" width="13" height="9" rx="2.6"/><rect x="20" y="28" width="26" height="9" rx="2.6"/><rect x="49" y="28" width="17" height="9" rx="2.6"/><path d="m54 32 2.5 2.5 5-5"/></svg>Light</button><button aria-pressed="false"><svg class="swatch" aria-hidden="true" viewBox="0 0 70 41"><rect x="4" y="4" width="10" height="9" rx="2.6"/><rect x="17" y="4" width="10" height="9" rx="2.6"/><rect x="30" y="4" width="10" height="9" rx="2.6"/><rect x="43" y="4" width="10" height="9" rx="2.6"/><rect x="56" y="4" width="10" height="9" rx="2.6"/><rect x="4" y="16" width="10" height="9" rx="2.6"/><rect x="17" y="16" width="10" height="9" rx="2.6"/><rect x="30" y="16" width="10" height="9" rx="2.6"/><rect x="43" y="16" width="10" height="9" rx="2.6"/><rect x="56" y="16" width="10" height="9" rx="2.6"/><rect x="4" y="28" width="13" height="9" rx="2.6"/><rect x="20" y="28" width="26" height="9" rx="2.6"/><rect x="49" y="28" width="17" height="9" rx="2.6"/><path d="m54 32 2.5 2.5 5-5"/></svg>Catppuccin</button></div><a class="detail" href="#demo">Try this theme <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a></div><div class="showcase" inert><div class="keyboard"></div></div></section>
+<section id="privat"><div class="copy"><div class="eyebrow">Privacy</div><h2>Stays <span>with you.</span></h2><p>Autocorrect and predictions run on your iPhone. Dictation works offline too, once you download the speech model.</p><a class="detail" href="privacy-en.html">Read the privacy policy <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
 <section id="demo" tabindex="-1" aria-labelledby="demo-title"><div class="copy"><div class="eyebrow">Interactive preview</div><h2 id="demo-title">Your <span>turn.</span></h2><p>Type “Good” and hit space. Or swipe “hello” across the keys.</p></div><div class="showcase">
 <div class="model-bar" data-state="idle">
 <div class="model-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></svg></div>
@@ -83,8 +83,8 @@
 <div class="footer-links">
 <a href="privacy-en.html">Privacy</a>
 <a href="https://github.com/tippwerk/tippwerk-app/issues">Support</a>
-<a href="https://github.com/tippwerk/tippwerk-app">GitHub</a>
+<a href="https://github.com/tippwerk/tippwerk-app"><svg class="github-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>GitHub</a>
 </div>
-<a class="to-top" href="#start" aria-label="Back to top">↑</a>
+<a class="to-top" href="#start" aria-label="Back to top"><svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
 </footer>
 </body></html>
