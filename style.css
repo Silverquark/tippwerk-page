@@ -288,3 +288,12 @@ footer{display:grid;grid-template-columns:1fr auto;gap:12px;padding-block:24px m
 header .lang{min-width:34px}
 #demo .editor{padding:14px}
 }
+.hero-links,.source{display:flex;align-items:center}
+.hero-links{flex-wrap:wrap;gap:8px 26px}
+.source{min-height:44px;gap:8px;font-size:15px;font-weight:700}
+.source svg{width:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.source:hover{color:var(--accent)}
+@media(max-width:850px){
+.hero-links{flex-direction:column;gap:4px}
+.source{font-size:14px}
+}
