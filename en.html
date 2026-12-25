@@ -6,17 +6,17 @@
 <title>Tippwerk – Your iOS keyboard</title>
 <meta name="description" content="The familiar feel of the iOS keyboard with extra gestures and custom themes. Tippwerk processes your words on your device.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script defer src="ranking.js?v=9"></script>
 <script defer src="touch.js?v=11"></script>
-<script defer src="app.js?v=18"></script>
+<script defer src="app.js?v=19"></script>
 <script defer src="gallery.js?v=5"></script>
 </head>
 <body>
 <header>
 <a href="#start" class="brand"><img src="icon.svg" alt="" width="40">Tippwerk</a>
-<nav><a href="#funktionen">Features</a><a href="#design">Design</a><a href="#privat">Privacy</a></nav>
-<div class="actions"><a class="lang" lang="de" hreflang="de" href="./" aria-label="Deutsch">DE</a><a href="#demo" class="small">Try it <span>↗</span></a>
+<nav aria-label="Main navigation"><a href="#funktionen">Features</a><a href="#design">Design</a><a href="#privat">Privacy</a></nav>
+<div class="actions"><a class="lang" lang="de" hreflang="de" href="./" aria-label="Deutsch">DE</a><a href="#demo" class="small">Try it <span aria-hidden="true">↓</span></a>
 </div></header>
 <main>
 <section id="start">
@@ -63,9 +63,9 @@
 <article class="learning"><h3>Learns from you</h3><p>Type “Hello Juna” a few times. Next time you type “Hello”, Tippwerk suggests her name.</p>
 <div class="scene" inert aria-hidden="true"><div class="salutation"></div><div class="keyboard"></div></div></article>
 </div></section>
-<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Your <span>colours.</span></h2><p>Choose a theme for the preview and try it out on the keyboard below.</p><div class="themes"><button aria-pressed="true">Graphite</button><button aria-pressed="false">Light</button><button aria-pressed="false">Catppuccin</button></div></div><div class="showcase" inert><div class="keyboard"></div></div></section>
-<section id="privat"><div class="copy"><div class="eyebrow">Privacy</div><h2>Stays <span>with you.</span></h2><p>Autocorrect and predictions run on your iPhone. Dictation works offline too, once you download the speech model.</p></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
-<section id="demo"><div class="copy"><div class="eyebrow">Interactive preview</div><h2>Your <span>turn.</span></h2><p>Type “Good” and hit space. Or swipe “hello”, “coffee” or “morning” across the keyboard.</p></div><div class="showcase">
+<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Your <span>colours.</span></h2><p>Choose a theme for the preview and try it out on the keyboard below.</p><div class="themes" role="group" aria-label="Keyboard theme"><button aria-pressed="true">Graphite</button><button aria-pressed="false">Light</button><button aria-pressed="false">Catppuccin</button></div><a class="detail" href="#demo">Try this theme <span aria-hidden="true">↓</span></a></div><div class="showcase" inert><div class="keyboard"></div></div></section>
+<section id="privat"><div class="copy"><div class="eyebrow">Privacy</div><h2>Stays <span>with you.</span></h2><p>Autocorrect and predictions run on your iPhone. Dictation works offline too, once you download the speech model.</p><a class="detail" href="privacy-en.html">Read the privacy policy <span aria-hidden="true">→</span></a></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
+<section id="demo" tabindex="-1" aria-labelledby="demo-title"><div class="copy"><div class="eyebrow">Interactive preview</div><h2 id="demo-title">Your <span>turn.</span></h2><p>Type “Good” and hit space. Or swipe “hello” across the keys.</p></div><div class="showcase">
 <div class="model-bar" data-state="idle">
 <div class="model-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></svg></div>
 <div class="model-copy" role="status" aria-atomic="true"><strong>Model not loaded</strong><small></small></div>
@@ -75,5 +75,13 @@
 </div>
 <div class="editor"><div id="note" role="status"></div><button id="clear" aria-label="Clear text">Clear</button></div><div class="keyboard"></div></div></section>
 </main>
-<footer><a href="#start" class="brand"><img src="icon.svg" width="36" alt="">Tippwerk</a><div class="actions" style="display:flex;gap:24px;align-items:center"><a href="privacy-en.html">Privacy</a><a href="https://github.com/tippwerk/tippwerk-app">GitHub</a><a href="#start">Back to top ↑</a></div></footer>
+<footer>
+<a href="#start" class="brand"><img src="icon.svg" width="32" alt="">Tippwerk</a>
+<div class="footer-links">
+<a href="privacy-en.html">Privacy</a>
+<a href="https://github.com/tippwerk/tippwerk-app/issues">Support</a>
+<a href="https://github.com/tippwerk/tippwerk-app">GitHub</a>
+</div>
+<a class="to-top" href="#start" aria-label="Back to top">↑</a>
+</footer>
 </body></html>

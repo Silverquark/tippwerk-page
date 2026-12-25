@@ -125,6 +125,17 @@ document.querySelectorAll('.themes button').forEach((button,i,all)=>{
   }
 })
 
+// Keep the full keyboard in view even on short screens.
+document.querySelectorAll('a[href="#demo"]').forEach(link=>{
+  link.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+    $('#demo').focus({preventScroll:true})
+    if($('#demo').offsetHeight<=innerHeight)return
+    e.preventDefault()
+    if(location.hash!=='#demo')history.pushState(null,'','#demo')
+    $('#demo .showcase').scrollIntoView({block:'center'})
+  })
+})
 function scrollEffect(){
   const t=Math.min(1,scrollY/$('#start').offsetHeight)
   $('.phone').style.transform=motion.matches?'perspective(1200px) rotateY('+(-13+26*t)+'deg) rotateZ('+(8-14*t)+'deg)':'none'
@@ -410,6 +421,7 @@ demo.onclick=e=>{
 }
 document.addEventListener('keydown',e=>{
   if(gesture||e.isComposing)return
+  if(e.target.closest('.gallery,header,footer,#design,#privat'))return
   const rect=demo.getBoundingClientRect()
   if(rect.top<0||rect.top>innerHeight*.8||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.target.closest('button,a')&&['Enter',' '].includes(e.key))return

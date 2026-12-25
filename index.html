@@ -6,17 +6,17 @@
 <title>Tippwerk – Deine Tastatur für iOS</title>
 <meta name="description" content="Vertrautes iOS-Tippgefühl mit zusätzlichen Gesten und eigenen Designs. Tippwerk verarbeitet deine Worte direkt auf dem Gerät.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script defer src="ranking.js?v=9"></script>
 <script defer src="touch.js?v=11"></script>
-<script defer src="app.js?v=18"></script>
+<script defer src="app.js?v=19"></script>
 <script defer src="gallery.js?v=5"></script>
 </head>
 <body>
 <header>
 <a href="#start" class="brand"><img src="icon.svg" alt="" width="40">Tippwerk</a>
-<nav><a href="#funktionen">Funktionen</a><a href="#design">Design</a><a href="#privat">Datenschutz</a></nav>
-<div class="actions"><a class="lang" lang="en" hreflang="en" href="en.html" aria-label="English">EN</a><a href="#demo" class="small">Ausprobieren <span>↗</span></a>
+<nav aria-label="Hauptnavigation"><a href="#funktionen">Funktionen</a><a href="#design">Design</a><a href="#privat">Datenschutz</a></nav>
+<div class="actions"><a class="lang" lang="en" hreflang="en" href="en.html" aria-label="English">EN</a><a href="#demo" class="small">Ausprobieren <span aria-hidden="true">↓</span></a>
 </div></header>
 <main>
 <section id="start">
@@ -63,9 +63,9 @@
 <article class="learning"><h3>Lernt von dir</h3><p>Schreib ein paarmal „Hallo Juna“. Beim nächsten „Hallo“ schlägt Tippwerk dir ihren Namen vor.</p>
 <div class="scene" inert aria-hidden="true"><div class="salutation"></div><div class="keyboard"></div></div></article>
 </div></section>
-<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Deine <span>Farben.</span></h2><p>Wähle ein Design für die Vorschau und deine Tastatur zum Ausprobieren.</p><div class="themes"><button aria-pressed="true">Graphit</button><button aria-pressed="false">Hell</button><button aria-pressed="false">Catppuccin</button></div></div><div class="showcase" inert><div class="keyboard"></div></div></section>
-<section id="privat"><div class="copy"><div class="eyebrow">Datenschutz</div><h2>Bleibt <span>bei dir.</span></h2><p>Autokorrektur und Wortvorschläge laufen direkt auf deinem iPhone. Auch zum Diktieren brauchst du nur einmal Internet, um das Sprachmodell zu laden.</p></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
-<section id="demo"><div class="copy"><div class="eyebrow">Interaktive Vorschau</div><h2>Du <span>tippst.</span></h2><p>Tippe „Guten“ und dann ein Leerzeichen. Oder wische „Hallo“, „Kaffee“ oder „Morgen“ über die Tastatur.</p></div><div class="showcase">
+<section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Deine <span>Farben.</span></h2><p>Wähle ein Design. Du kannst es gleich in der Demo ausprobieren.</p><div class="themes" role="group" aria-label="Tastaturdesign"><button aria-pressed="true">Graphit</button><button aria-pressed="false">Hell</button><button aria-pressed="false">Catppuccin</button></div><a class="detail" href="#demo">Mit diesem Design tippen <span aria-hidden="true">↓</span></a></div><div class="showcase" inert><div class="keyboard"></div></div></section>
+<section id="privat"><div class="copy"><div class="eyebrow">Datenschutz</div><h2>Bleibt <span>bei dir.</span></h2><p>Autokorrektur und Wortvorschläge laufen direkt auf deinem iPhone. Auch zum Diktieren brauchst du nur einmal Internet, um das Sprachmodell zu laden.</p><a class="detail" href="privacy.html">Zur Datenschutzerklärung <span aria-hidden="true">→</span></a></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
+<section id="demo" tabindex="-1" aria-labelledby="demo-title"><div class="copy"><div class="eyebrow">Interaktive Vorschau</div><h2 id="demo-title">Du <span>tippst.</span></h2><p>Tippe „Guten“ und dann ein Leerzeichen. Oder wische „Hallo“ über die Tasten.</p></div><div class="showcase">
 <div class="model-bar" data-state="idle">
 <div class="model-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></svg></div>
 <div class="model-copy" role="status" aria-atomic="true"><strong>Sprachmodell inaktiv</strong><small></small></div>
@@ -75,5 +75,13 @@
 </div>
 <div class="editor"><div id="note" role="status"></div><button id="clear" aria-label="Text löschen">Löschen</button></div><div class="keyboard"></div></div></section>
 </main>
-<footer><a href="#start" class="brand"><img src="icon.svg" width="36" alt="">Tippwerk</a><div class="actions" style="display:flex;gap:24px;align-items:center"><a href="privacy.html">Datenschutz</a><a href="https://github.com/tippwerk/tippwerk-app">GitHub</a><a href="#start">Nach oben ↑</a></div></footer>
+<footer>
+<a href="#start" class="brand"><img src="icon.svg" width="32" alt="">Tippwerk</a>
+<div class="footer-links">
+<a href="privacy.html">Datenschutz</a>
+<a href="https://github.com/tippwerk/tippwerk-app/issues">Support</a>
+<a href="https://github.com/tippwerk/tippwerk-app">GitHub</a>
+</div>
+<a class="to-top" href="#start" aria-label="Nach oben">↑</a>
+</footer>
 </body></html>
