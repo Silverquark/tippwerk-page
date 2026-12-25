@@ -9,7 +9,10 @@ weights, previous-word extraction and gesture decoding. Browser pointer handling
 text edits and the suggestion strip run in JavaScript. Repeatedly confirmed words
 are remembered in memory for the current page only. Clear or reload to reset them.
 
-The demo requests the language model and dictionary near the test keyboard.
+Near the demo, the page fetches only a compact swipe index. The first key press
+or the load button starts the dictionary and language model. With data saving
+enabled, the load button is required. The progress bar tracks the GGUF file,
+then the keyboard reports model initialization separately.
 The first swipe starts a separate download of the neural encoder and its weights.
 While it loads, the keyboard uses elastic matching or geometric matching. For
 precise traces with a clear dictionary match, a geometry check can reorder

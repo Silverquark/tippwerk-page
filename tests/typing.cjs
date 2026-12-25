@@ -31,8 +31,30 @@ async function test(type,en){
     await page.goto((process.argv[2]||'https://demo.test/')+(en?'en':'index')+'.html?v=9')
     await page.evaluate(()=>document.querySelector('#demo').scrollIntoView({behavior:'instant'}))
     assert.equal(await page.evaluate(()=>!!worker||!!engine),false)
+    const state=()=>page.locator('.model-bar').getAttribute('data-state')
+    const top=async()=> (await page.locator('#demo .keyboard').boundingBox()).y
+    assert.equal(await state(),'idle')
+    const initialTop=await top()
+    if(!process.argv[2]&&!en){
+      await page.route('**/deutsch.gguf',route=>route.abort(),{times:1})
+      await page.locator('#demo .pad [data-key="H"]').tap()
+      await page.waitForSelector('.model-bar[data-state="error"]')
+      assert.equal(await page.locator('#note').textContent(),'H')
+      assert.equal(await page.locator('#model').textContent(),'Erneut laden')
+      await page.locator('#clear').tap()
+    }
+    await page.evaluate(()=>{
+      window.states=[]
+      new MutationObserver(records=>states.push(...records.map(r=>r.oldValue))).observe(modelBar,{
+        attributes:true,attributeFilter:['data-state'],attributeOldValue:true
+      })
+    })
     await page.locator('#model').tap()
     await page.waitForFunction(()=>!!engine&&stage==='swift'&&ready,null,{timeout:60000})
+    assert.equal(await state(),'active')
+    assert.ok(await page.evaluate(()=>states.includes('loading')&&states.includes('starting')))
+    assert.equal(await top(),initialTop)
+    assert.ok(await page.locator('#model').isHidden())
     const key=c=>page.locator('#demo .pad [data-key="'+c+'"]')
     const note=()=>page.locator('#note').textContent()
     const clear=()=>page.locator('#clear').tap()

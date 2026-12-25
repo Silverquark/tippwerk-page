@@ -500,7 +500,6 @@ function dictionary(context,partial,points,swipe=false,times=null){
     worker.postMessage({id,context,partial,points,swipe,times})
   })
 }
-const retry=en?'Basic suggestions · retry':'Basisvorschläge · erneut laden'
 let evaluated=-1, queue=Promise.resolve(), recent
 function evaluateWord(text,commit=false){
   if(recent?.revision===revision){
@@ -526,8 +525,7 @@ function evaluateWord(text,commit=false){
       try{lm=await engine(context,partial,()=>!task.commit&&task.revision!==revision)}
       catch{
         engine=null
-        indicator.textContent=retry
-        indicator.disabled=false
+        modelStatus('error')
       }
     }
     const raw=await dict
@@ -622,24 +620,60 @@ function predict(){
     }else suggestions(demo,decision.slots,decision.following)
   },8)
 }
+const modelBar=$('.model-bar'),meter=$('.model-progress'),percent=$('.model-percent')
+const saveData=navigator.connection?.saveData
+const labels=en?{
+  idle:['Model not loaded',saveData?'Manual download · ~92 MB':'Loads as you type · ~92 MB'],
+  loading:['Downloading model','You can type now'],
+  starting:['Starting model','You can type now'],
+  active:['Language model active','English · Running in your browser'],
+  error:['Model unavailable','Basic suggestions only']
+}:{
+  idle:['Sprachmodell inaktiv',saveData?'Manuell laden · ca. 47 MB':'Lädt beim Tippen · ca. 47 MB'],
+  loading:['Sprachmodell lädt','Du kannst schon tippen'],
+  starting:['Sprachmodell startet','Du kannst schon tippen'],
+  active:['Sprachmodell aktiv','Deutsch · Lokal im Browser'],
+  error:['Sprachmodell inaktiv','Nur Basisvorschläge verfügbar']
+}
+function modelStatus(state){
+  modelBar.dataset.state=state
+  const [title,detail]=labels[state]
+  modelBar.querySelector('strong').textContent=title
+  modelBar.querySelector('small').textContent=detail
+  indicator.disabled=indicator.hidden=state!=='idle'&&state!=='error'
+  indicator.textContent=state==='error'?(en?'Retry':'Erneut laden'):(en?'Load now':'Jetzt laden')
+  meter.hidden=state!=='loading'&&state!=='starting'
+  meter.removeAttribute('value')
+  percent.hidden=true
+}
+function modelProgress(bytes,size){
+  if(bytes===null)return modelStatus('starting')
+  const value=size?Math.min(99,Math.floor(bytes/size*100)):null
+  const label=value===null?Math.floor(bytes/1e6)+' MB':value+' %'
+  if(percent.hidden||percent.textContent!==label){
+    percent.hidden=false
+    percent.textContent=label
+    if(value!==null)meter.value=value
+  }
+}
+modelStatus('idle')
 async function startModel(){
   if(engine||indicator.disabled)return
-  indicator.disabled=true
-  indicator.textContent=en?'Loading English model …':'Deutsches Sprachmodell lädt …'
+  modelStatus('loading')
   try{
     loadDictionary()
-    engine=await (await import('./prediction.js?v=10')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
-    indicator.textContent=en?'Model active · running locally':'Sprachmodell aktiv · lokal im Browser'
-    predict()
+    engine=await (await import('./prediction.js?v=11')).load(en,(context,probs)=>worker?.postMessage({context,probs}),modelProgress)
   }catch{
-    indicator.textContent=retry
-    indicator.disabled=false
+    modelStatus('error')
+    return
   }
+  modelStatus('active')
+  predict()
 }
 indicator.onclick=startModel
 // Scrolling through the landing page should never allocate the engines.
 function beginDemo(){
-  if(!navigator.connection?.saveData&&!worker)startModel()
+  if(!saveData&&modelBar.dataset.state==='idle')startModel()
 }
 demo.addEventListener('pointerdown',beginDemo,{once:true})
 

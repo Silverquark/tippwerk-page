@@ -22,14 +22,29 @@ function near(typed,word){
   return row[b.length]<=Math.max(1,Math.floor(a.length*.4))
 }
 
-export async function load(en,onContext){
+export async function load(en,onContext,onProgress=()=>{}){
   const quiet=()=>{}
   const model=new Wllama({'single-thread/wllama.wasm':new URL('wllama.wasm',import.meta.url).href},{
     logger:{debug:quiet,log:quiet,warn:quiet,error:quiet}
   })
   const response=await fetch(new URL(en?'english.gguf':'deutsch.gguf',import.meta.url))
   if(!response.ok)throw Error('Missing language model')
-  await model.loadModel([await response.blob()],{n_threads:1,n_ctx:128,n_batch:128})
+  // Pass chunks through to the browser's blob storage without a second model copy.
+  let download=response
+  if(response.body&&typeof TransformStream!=='undefined'){
+    const size=Number(response.headers.get('content-length'))
+    let loaded=0
+    download=new Response(response.body.pipeThrough(new TransformStream({
+      transform(chunk,controller){
+        loaded+=chunk.byteLength
+        onProgress(loaded,size)
+        controller.enqueue(chunk)
+      }
+    })))
+  }
+  const blob=await download.blob()
+  onProgress(null)
+  await model.loadModel([blob],{n_threads:1,n_ctx:128,n_batch:128})
   const cache=new Map()
   // Tokens held by the model. Only what follows the shared prefix is decoded,
   // so a new letter does not recompute the sentence before it.

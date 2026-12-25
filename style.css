@@ -110,8 +110,38 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .trail circle{filter:drop-shadow(0 0 5px var(--accent))}
 .keyboard button{touch-action:manipulation}
 .pad button{touch-action:none}
-#model{color:var(--accent);font-size:14px;margin-top:16px;min-height:32px}
-#model:disabled{cursor:default}
+/* Keep the editor and keys stationary across model state changes. */
+.model-bar{--signal:#abaeb7;display:flex;align-items:center;text-align:left;gap:12px;position:relative;padding:0 22px;min-height:80px;background:#1e1e21;border-radius:34px 34px 0 0;border-bottom:1px solid #ffffff14}
+.model-copy{display:grid;gap:3px;flex:1}
+.model-copy strong{font-size:16px;letter-spacing:-.02em}
+.model-copy small{color:#bdbdc4;font-size:13px}
+.model-icon{position:relative;color:var(--signal);display:grid;place-items:center}
+.model-icon svg{width:30px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.model-icon:after{content:'';position:absolute;right:-2px;bottom:-1px;width:9px;height:9px;background:currentColor;border:2px solid #1e1e21;border-radius:50%}
+.model-bar[data-state=active]{--signal:#72dfa9}
+.model-bar[data-state=active] strong,.model-bar[data-state=error] strong{color:var(--signal)}
+.model-bar[data-state=error]{--signal:#ff9783}
+.model-bar:is([data-state=loading],[data-state=starting]){--signal:var(--accent)}
+#model{background:var(--accent);color:#180f0b;font-size:14px;font-weight:800;border-radius:24px;padding:0 17px;min-height:44px}
+#model:hover{background:#ff8956}
+#model:focus-visible{outline:2px solid white;outline-offset:3px}
+.model-percent{font-weight:750;color:var(--signal);font-variant-numeric:tabular-nums}
+.model-progress{appearance:none;position:absolute;bottom:-1px;left:0;width:100%;height:3px;border:0;background:#ffffff12;accent-color:var(--accent)}
+.model-progress::-webkit-progress-bar{background:transparent}
+.model-progress::-webkit-progress-value{background:var(--accent)}
+.model-progress::-moz-progress-bar{background:var(--accent)}
+@media(max-width:500px){
+.model-bar{padding:0 15px;gap:10px;min-height:76px}
+.model-icon svg{width:25px}
+.model-copy strong{font-size:14px}
+.model-copy small{font-size:12px}
+#model{font-size:13px;padding:0 13px}
+}
+@media(max-width:370px){
+.model-icon{display:none}
+.model-bar{padding:0 12px;gap:6px}
+#model{padding:0 10px}
+}
 .strip button{overflow:hidden;white-space:nowrap;display:block;text-overflow:ellipsis;padding-inline:1cqw}
 .strip button:first-child{padding-left:8cqw}
 .strip>svg{pointer-events:none}
