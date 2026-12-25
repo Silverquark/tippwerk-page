@@ -144,7 +144,7 @@ function reply(data){
         // Straight, precise paths can be ambiguous to the neural decoder.
         // Require agreement with a close dictionary path before reordering.
         const [match,runner]=glide(sample(data.points))
-        if(match?.error<11&&(!runner||runner.score<match.score-3)&&
+        if(match?.error<4&&(!runner||runner.score<match.score-3)&&
            match.word.toLowerCase()!==results[0]?.word.toLowerCase()){
           results=[{...match,source:'geometry'},...results.filter(x=>x.word!==match.word)]
         }

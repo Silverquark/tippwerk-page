@@ -185,7 +185,8 @@ motion.addEventListener('change',scrollEffect)
 scrollEffect()
 
 let upper=true, symbols=false
-function write(text){
+function write(text,swipeResult=null){
+  swiped=swipeResult
   demo.restorable=null
   taps.length=text.length
   renderText([...text].slice(0,Math.max(0,500-[...suffix].length)).join(''))
@@ -229,6 +230,10 @@ function syncVocabulary(){
   worker?.postMessage({learn:[...seenWords].filter(([,n])=>n===2).map(([word])=>word)})
 }
 function input(label,touch){
+  if(pendingSwipe){
+    pendingSwipe.push(()=>input(touch&&!upper&&centers[label.toLowerCase()]?label.toLowerCase():label,touch))
+    return
+  }
   if(['123','#+=','ABC','⇧'].includes(label)){
     if(label==='⇧'){
       const now=performance.now()
@@ -243,6 +248,11 @@ function input(label,touch){
   }
   if(label==='⌫')editId++
   let text=beforeCursor()
+  if(swiped){
+    if(label==='⌫')return write(text.slice(0,-swiped.word.length))
+    if(label==='Deutsch'||label==='English'||label===' ')return write(text+' ')
+    if(/^\p{L}$/u.test(label))text+=' '
+  }
   if(label==='⌫'&&undo?.after===text){
     const original=undo.before
     rejected.add(original.match(lastWord)?.[0])
@@ -272,7 +282,7 @@ function input(label,touch){
   }
   write(label==='⌫'?characters(text).slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
 }
-$('#clear').onclick=()=>{seenWords.clear();pairs.clear();rejected.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
+$('#clear').onclick=()=>{pendingSwipe=null;seenWords.clear();pairs.clear();rejected.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
 const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'bin bist ist sind seid war werden kann will muss schon noch nicht in auf nach mit bei aus zum habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar Berlin').split(' ')
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 function sample(points){
@@ -287,12 +297,21 @@ function sample(points){
 }
 const patterns=words.filter(w=>w.length>1).map(word=>[word,sample([...word.toLowerCase()].map(c=>centers[c]))])
 function swipeCase(word,capital){
+  if(locked)return word.toUpperCase()
   return capital?word[0].toUpperCase()+word.slice(1):word
 }
-function recognize(points){
+function recognize(points,preciseOnly=false){
   const trace=sample(points)
   const scores=patterns.map(([word,pattern])=>[word,pattern.reduce((sum,p,i)=>sum+distance(p,trace[i])*(i===0||i===31?5:1),0)])
-  return scores.sort((a,b)=>a[1]-b[1]).slice(0,3).map(([word])=>swipeCase(word,upper))
+  scores.sort((a,b)=>a[1]-b[1])
+  if(preciseOnly){
+    // During cold start only accept an unambiguous trace that stays well
+    // inside half a key of the template, including the turn between I and O.
+    const [best,runner]=scores
+    const pattern=patterns.find(([word])=>word===best[0])[1]
+    if(runner[1]-best[1]<40*5||pattern.some((p,i)=>distance(p,trace[i])>14))return []
+  }
+  return scores.slice(0,3).map(([word])=>swipeCase(word,upper))
 }
 let gesture=null
 function point(event){
@@ -359,7 +378,7 @@ demo.onpointermove=e=>{
     // As in the app: no suggestions until the finger lifts.
     demo.classList.remove('correcting')
     demo.restorable=null
-    suggestions(demo,[])
+    predict()
   }
   if(!gesture.swiping)return
   gesture.key.classList.remove('pressed')
@@ -373,21 +392,47 @@ demo.onpointerup=e=>{
   if(swiping){
     points.push(point(e))
     times.push(Math.round(performance.now()-active.start))
-    const before=beforeCursor().replace(/(\S)$/,'$1 ')
-    const capital=upper
-    const draft=before+recognize(points)[0]+' '
-    const id=editId
-    write(draft)
-    // Keep subsequent keystrokes, but never undo a manual edit or a clear.
-    dictionary(before,'',points,true,times).then(([choice])=>{
-      if(!choice||choice.score < -30||id!==editId||!beforeCursor().startsWith(draft))return
-      const fixed=before+swipeCase(choice.word,capital)+' '
-      if(fixed===draft)return
-      const tail=beforeCursor().slice(draft.length)
-      taps.splice(before.length,draft.length-before.length,...Array(fixed.length-before.length))
-      write(fixed+tail)
-    })
+    demo.querySelector('.trail path').removeAttribute('d')
+    commitSwipe(points,times)
   }else finishTouch(active)
+}
+// Match InputLogic.onGesture: commit once, then replay later input in order.
+let pendingSwipe=null,swiped=null
+async function commitSwipe(points,times){
+  if(pendingSwipe){
+    pendingSwipe.push(()=>commitSwipe(points,times))
+    return
+  }
+  editId++
+  const held=pendingSwipe=[]
+  const context=beforeCursor()
+  const before=context.replace(/[^\s([{"„“'¿¡]$/u,'$& ')
+  undo=null
+  lastSpace=-Infinity
+  predict()
+  if(!swipeReady){
+    const precise=recognize(points,true)
+    if(precise.length)return insert(precise.slice(0,1))
+  }
+  // Serialize with autocorrection so the decoder sees this exact prefix.
+  if(engine&&context.trim()){
+    queue=queue.then(()=>engine?.(context,null)).catch(()=>{})
+    await queue
+  }
+  if(worker&&!ready)await dictionaryReady
+  if(pendingSwipe!==held)return
+  const results=await dictionary(context,'',points,true,times)
+  if(pendingSwipe!==held)return
+  const candidates=results?.length&&results[0].score>=-30
+    ? results.map(x=>swipeCase(x.word,upper))
+    : recognize(points)
+  insert(candidates)
+  function insert(words){
+    const [word,...alternatives]=new Set(words)
+    pendingSwipe=null
+    write(before+word,{word,alternatives})
+    for(const action of held)action()
+  }
 }
 demo.onlostpointercapture=e=>{
   if(gesture?.id!==e.pointerId)return
@@ -432,6 +477,12 @@ let taps=[],correction,undo,editId=0
 const lastWord=/[a-zäöüß]+$/i
 function accept(word,following){
   if(!word)return
+  if(swiped){
+    if(word===swiped.word)return
+    const alternatives=[swiped.word,...swiped.alternatives.filter(w=>w!==word)]
+    write(beforeCursor().slice(0,-swiped.word.length)+word,{word,alternatives})
+    return
+  }
   editId++
   undo=null
   const context=following?beforeCursor()+' ':beforeCursor().replace(lastWord,'')
@@ -448,11 +499,13 @@ function preview(text,partial){
 }
 let stage='basic'
 let wantsNeural=false,supplementReady=en
-let worker,swipeReady=false,ready=false,extended=false,serial=0
+let dictionaryReady,worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js?v=9'+(en?'&en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=10'+(en?'&en':''),{type:'module'})
+  let resolveReady
+  dictionaryReady=new Promise(resolve=>{resolveReady=resolve})
   worker.onmessage=({data})=>{
     if(data.stage){
       stage=data.stage
@@ -464,6 +517,7 @@ function loadDictionary(){
     if(data.ready&&wantsNeural)worker.postMessage({neural:true})
     if(data.extended)supplementReady=true
     if(data.ready||data.extended){
+      resolveReady()
       ready=true
       predict()
     }else{
@@ -472,6 +526,7 @@ function loadDictionary(){
     }
   }
   worker.onerror=()=>{
+    resolveReady()
     ready=swipeReady=false
     for(const resolve of waiting.values())resolve([])
     waiting.clear()
@@ -566,6 +621,12 @@ function predict(){
   const request=++revision
   correction=null
   boosts={}
+  if(pendingSwipe||gesture?.swiping||swiped){
+    clearTimeout(debounce)
+    demo.classList.remove('correcting')
+    suggestions(demo,pendingSwipe||gesture?.swiping?[]:[swiped.alternatives[0],swiped.word,swiped.alternatives[1]])
+    return
+  }
   const text=beforeCursor(), partial=text.match(lastWord)?.[0]||''
   if(text&&ready&&!extended){
     worker.postMessage({extend:true})
@@ -609,7 +670,7 @@ async function startModel(){
   indicator.textContent=en?'Loading English model …':'Deutsches Sprachmodell lädt …'
   try{
     loadDictionary()
-    engine=await (await import('./prediction.js?v=9')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
+    engine=await (await import('./prediction.js?v=10')).load(en,(context,probs)=>worker?.postMessage({context,probs}))
     indicator.textContent=en?'Model active · running locally':'Sprachmodell aktiv · lokal im Browser'
     predict()
   }catch{

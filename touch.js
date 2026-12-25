@@ -18,6 +18,10 @@ function renderText(text){
   }
 }
 function moveCaret(delta){
+  if(pendingSwipe){
+    pendingSwipe.push(()=>moveCaret(delta))
+    return
+  }
   const full=characters(note.textContent)
   const pos=Math.max(0,Math.min(full.length,characters(beforeCursor()).length+delta))
   editId++
@@ -83,6 +87,10 @@ function startTouch(g){
   g.times=[0]
   if(label==='⌫'){
     g.consumed=true
+    if(pendingSwipe){
+      input(label)
+      return
+    }
     g.before=beforeCursor()
     input(label)
     g.original=characters(beforeCursor())

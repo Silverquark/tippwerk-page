@@ -35,19 +35,56 @@ async function test(browserType){
     }
     await enter('Ich ')
     await glide('bin')
-    assert.equal(await text.textContent(),'Ich bin ')
+    assert.equal(await text.textContent(),'Ich bin')
     await page.waitForFunction(()=>swipeReady&&stage==='neural',null,{timeout:60000})
+    assert.equal(await text.textContent(),'Ich bin')
     for(const [prefix,word,expected,offset] of [
       ['Ich ','bin','Ich bin ',0],['Ich ','bin','Ich bin ',6],
       ['In ','berlin','In Berlin ',0],['Ich ','habe','Ich habe ',0],['Das ','ist','Das ist ',0],
       ['Mein ','computer','Mein Computer ',0],['Ein ','kaffee','Ein Kaffee ',0]
     ]){
       await enter(prefix)
+      await page.evaluate(()=>{
+        window.changes=[]
+        window.observer=new MutationObserver(()=>changes.push(note.textContent))
+        observer.observe(note,{childList:true})
+      })
       await glide(word,offset)
-      await page.waitForFunction(()=>waiting.size===0)
-      assert.equal(await text.textContent(),expected)
+      await page.waitForFunction(()=>!pendingSwipe)
+      assert.deepEqual(await page.evaluate(()=>{observer.disconnect();return changes}),[expected.trimEnd()])
+      assert.equal(await text.textContent(),expected.trimEnd())
       console.log(browserType.name(),expected,offset)
     }
+    // The same slightly off-centre turn should resolve using sentence context.
+    await page.waitForFunction(()=>!!engine)
+    for(const [prefix,expected] of [['Ich ','Ich bin'],['In ','In Bonn']]){
+      await page.evaluate(prefix=>{
+        write(prefix)
+        const points=sample([centers.b,[centers.i[0]+22,26],centers.n])
+        return commitSwipe(points,points.map((_,i)=>10*i))
+      },prefix)
+      assert.equal(await text.textContent(),expected)
+    }
+    await key('⌫').tap()
+    assert.equal(await text.textContent(),'In ')
+    await enter('Ich ')
+    await page.evaluate(()=>{
+      const lookup=dictionary
+      dictionary=(...args)=>args[3]?new Promise(resolve=>{window.releaseSwipe=()=>resolve([{word:'bin',score:0},{word:'Bonn',score:0}])}):lookup(...args)
+    })
+    await glide('bin')
+    await page.waitForFunction(()=>!!window.releaseSwipe)
+    await key('d').tap()
+    await key('a').tap()
+    assert.equal(await text.textContent(),'Ich ')
+    await page.evaluate(()=>releaseSwipe())
+    assert.equal(await text.textContent(),'Ich bin da')
+    await page.evaluate(()=>{window.releaseSwipe=null})
+    await glide('bin')
+    await page.waitForFunction(()=>!!window.releaseSwipe)
+    await clear()
+    await page.evaluate(()=>releaseSwipe())
+    assert.equal(await text.textContent(),'')
     assert.deepEqual(errors,[])
   }finally{await browser.close()}
 }

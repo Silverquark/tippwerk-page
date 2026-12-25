@@ -124,6 +124,7 @@ export async function load(en,onContext){
       onContext(context,top.filter(x=>x.text.startsWith(' ')&&valid.test(x.text.slice(1)))
         .map(x=>({word:x.text.slice(1),p:x.p})))
     }
+    if(partial===null)return [] // Swipe only needs the context probabilities.
     if(!partial)return nextWords(base)
     // The English model has no spelling correction. Its next words still rank
     // dictionary matches through onContext.
