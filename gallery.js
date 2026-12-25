@@ -65,36 +65,52 @@
   }
   function zones(board,scene){
     const phrase=scene.querySelector('.phrase')
-    const examples=en?[['Thi','s'],['Th','e'],['Goo','d']]:[['Ic','h'],['Gu','t'],['Un','d']]
-    board.style.left=en?'-3%':'-16%'
+    const pad=board.querySelector('.pad')
+    // Illustrate KeyBoost.swift with three distinct next letters. For three
+    // dictionary completions the normalized weights are 1, 1/2 and 1/3.
+    const examples=en
+      ? [['Th','Think','There','Through'],['We','Were','Went','West'],['Be','Better','Best','Begin']]
+      : [['He','Heute','Herz','Held'],['Ge','Geht','Gerne','Geld'],['We','Welt','Wetter','Weg']]
+    const unit=en?39.6:36
     const finger=document.createElement('div')
     finger.className='finger'
-    board.querySelector('.pad').append(finger)
-    const targets=examples.map(([,letter])=>{
-      const key=board.querySelector('[data-key="'+letter+'"]')
+    pad.append(finger)
+    // Keep every outline above the entire key layer, even across a key boundary.
+    const zones=[1,.5,1/3].map(weight=>{
+      const frame=document.createElement('div')
+      frame.className='zone'
       const area=document.createElement('div')
-      area.className='zone'
-      key.append(area)
-      return area
+      frame.append(area)
+      pad.append(frame)
+      return {frame,area,weight}
     })
     let last=-1
     return t=>{
-      const i=Math.floor(t*3),u=t*3-i
-      const [prefix,letter]=examples[i]
+      const i=Math.floor(t*examples.length),u=t*examples.length-i
+      const [prefix,...words]=examples[i]
+      const letter=words[0][prefix.length]
       if(last!==i){
         last=i
-        suggestions(board,['',prefix+letter,''])
+        suggestions(board,[words[1],words[0],words[2]])
+        zones.forEach(({frame},rank)=>{
+          const char=words[rank][prefix.length]
+          const key=pad.querySelector('[data-key="'+char+'"]')
+          frame.style.left=key.style.left
+          frame.style.top=key.style.top
+          frame.style.width=key.style.width
+        })
         const [x,y]=centers[letter]
-        finger.style.left=(x+19)/4.02+'%'
+        finger.style.left=(x+(x>280?-1:1)*(unit/2+1))/4.02+'%'
         finger.style.top=y/4.02+'cqw'
       }
-      const swell=pulse(u,.1,.8)
-      finger.style.opacity=pulse(u,.47,.73)
-      finger.style.transform='translate(-50%,-50%) scale('+(1-.35*pulse(u,.5,.72))+')'
-      targets.forEach((area,j)=>{
-        area.style.opacity=j===i?swell:0
-        area.style.transform='scale('+(1+.36*swell)+','+(1+.18*swell)+')'
-      })
+      const swell=ease(u,.08,.37)-ease(u,.73,.92)
+      finger.style.opacity=pulse(u,.46,.78)
+      finger.style.transform='translate(-50%,-50%) scale('+(1-.38*pulse(u,.54,.73))+')'
+      for(const {frame,area,weight} of zones){
+        const growth=2*unit*.18*weight*swell
+        frame.style.opacity=pulse(u,.02,.97)*(.46+.54*weight)
+        area.style.transform='scale('+(1+growth/(unit-6))+','+(1+growth/44)+')'
+      }
       setText(phrase,prefix+(u>.62?letter:''))
     }
   }
@@ -161,7 +177,7 @@
 
   const scenes={erase,glide,hide,zones,context}
   const durations=[4400,3700,3900,6900,6200]
-  const still=[.43,.66,.34,.21,.845]
+  const still=[.43,.66,.34,.196,.845]
   const active=new Set()
   const render=cards.map(card=>{
     const board=card.querySelector('.keyboard')

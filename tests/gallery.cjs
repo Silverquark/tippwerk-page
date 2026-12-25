@@ -12,6 +12,12 @@ async function test(type){
       await page.goto('https://demo.test/'+file+'.html#funktionen')
       await page.waitForSelector('.erase .finger')
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
+      const widths=await page.locator('.zones .zone').evaluateAll(frames=>frames.map(frame=>{
+        const area=frame.firstElementChild
+        return area.getBoundingClientRect().width/frame.getBoundingClientRect().width
+      }))
+      assert.equal(widths.length,3)
+      assert.ok(widths[0]>widths[1]&&widths[1]>widths[2]&&widths[2]>1)
       const phrase=page.locator('.erase .phrase')
       const frozen=await phrase.textContent()
       await page.waitForTimeout(150)

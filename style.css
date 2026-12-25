@@ -175,8 +175,12 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .chat b:first-child{margin:0 auto 0 0;background:#ffffff1a;color:white;border-radius:5cqw 5cqw 5cqw 1cqw}
 .hide .keyboard{top:29cqw}
 .hide .scene:after{content:'';position:absolute;bottom:2.5cqw;left:34%;width:32%;height:1cqw;border-radius:1cqw;background:#ffffff88}
-.zones .keyboard{width:160%;left:-30%;top:18cqw}
-.zone{position:absolute;inset:-.6cqw;border-radius:2cqw;background:#62decd29;border:1px dashed var(--tone);transform-origin:center}
+.zones .keyboard{top:19cqw}
+.zones .pad{transform:scale(1.37);transform-origin:50% 0}
+.zone{position:absolute;height:10.945cqw;z-index:2;pointer-events:none}
+.zone:after,.zone div{content:'';position:absolute;inset:0;border-radius:1.49cqw}
+.zone:after{border:1px dashed #ffffff70}
+.zone div{border:1.2px solid var(--tone);background:#62decd24;box-shadow:inset 0 0 2cqw #62decd55,0 0 1.5cqw #62decd26}
 .context .keyboard{top:31cqw}
 .sentence{font-size:6.5cqw}
 .sentence em{display:inline-block}
@@ -186,5 +190,5 @@ p{font-size:clamp(16px,4vw,20px);margin:auto;line-height:1.45}
 .gallery-controls button{width:clamp(32px,9vw,42px);height:clamp(32px,9vw,42px);font-size:19px}
 .gallery article{border-radius:23px}
 }
-.zones .finger{width:5cqw}
+.zones .finger{width:5cqw;background:#ffffff8c}
 .hide .keyboard{border-radius:6cqw 6cqw 0 0}
