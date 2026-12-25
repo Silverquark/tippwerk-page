@@ -118,17 +118,16 @@
     const path=board.querySelector('.trail path')
     path.setAttribute('d',d)
     const length=path.getTotalLength()
-    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle')
-    dot.setAttribute('r',5)
-    dot.setAttribute('fill','currentColor')
-    path.parentNode.append(dot)
+    const dot=document.createElement('div')
+    dot.className='finger'
+    board.querySelector('.pad').append(dot)
     return t=>{
       const end=length*ease(t,.06,.65)
       const tail=Math.max(0,end-195)
       const start=tail+(end-tail)*ease(t,.65,.79)
       const point=path.getPointAtLength(end)
-      dot.setAttribute('cx',point.x)
-      dot.setAttribute('cy',point.y)
+      dot.style.left=point.x/4.02+'%'
+      dot.style.top=point.y/4.02+'cqw'
       dot.style.opacity=pulse(t,.01,.72)
       path.style.strokeDasharray=(end-start)+' '+(length+1)
       path.style.strokeDashoffset=-start

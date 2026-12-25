@@ -12,6 +12,9 @@ async function test(type){
       await page.goto('https://demo.test/'+file+'.html#funktionen')
       await page.waitForSelector('.erase .finger')
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
+      const cursorSizes=await page.locator('.erase .finger,.glide .finger,.hide .finger').evaluateAll(nodes=>nodes.map(node=>node.offsetWidth))
+      assert.equal(cursorSizes.length,3)
+      assert.equal(new Set(cursorSizes).size,1)
       const widths=await page.locator('.zones .zone').evaluateAll(frames=>frames.map(frame=>{
         const area=frame.firstElementChild
         return area.getBoundingClientRect().width/frame.getBoundingClientRect().width
