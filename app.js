@@ -209,6 +209,8 @@ function input(label,touch){
     demo.querySelector('.on')?.classList.toggle('locked',locked)
     return
   }
+  if(demo.dataset.panel==='search')return searchKey(label)
+  if(label==='☺')return openEmoji()
   if(label==='⌫')editId++
   let text=beforeCursor()
   if(swiped){
@@ -243,7 +245,7 @@ function input(label,touch){
     undo={before:text,after:fixed+' '}
     text=fixed
   }
-  write(label==='⌫'?characters(text).slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' ','☺':'😊'}[label]??label))
+  write(label==='⌫'?characters(text).slice(0,-1).join(''):text+({'↵':'\n',English:' ',Deutsch:' '}[label]??label))
 }
 $('#clear').onclick=()=>{pendingSwipe=null;seenWords.clear();pairs.clear();rejected.clear();syncVocabulary();symbols=false;locked=false;suffix='';undo=null;editId++;write('')}
 const words=(en?'have hello coffee morning today tippwerk thanks please good evening day love i you we and how are it nice hey yes no later house world test write keyboard typing swipe water pizza sun great night everything fine london':'bin bist ist sind seid war werden kann will muss schon noch nicht in auf nach mit bei aus zum habe gäbe haben hallo kaffee morgen heute tippwerk danke bitte guten abend tag liebe ich du wir und wie geht es dir schön hey ja nein bis gleich später haus welt test schreiben tastatur tippen wischen wasser pizza sonne super gut nacht alles klar Berlin').split(' ')
@@ -315,7 +317,7 @@ demo.onpointerdown=e=>{
 demo.onpointermove=e=>{
   if(gesture?.id!==e.pointerId)return
   const p=point(e), points=gesture.points
-  if(moveControl(gesture,p)||symbols||!centers[gesture.key.dataset.key.toLowerCase()])return
+  if(moveControl(gesture,p)||symbols||demo.dataset.panel||!centers[gesture.key.dataset.key.toLowerCase()])return
   const now=performance.now()
   for(const sample of e.getCoalescedEvents?.()||[]){
     const q=point(sample)
@@ -426,6 +428,7 @@ document.addEventListener('keydown',e=>{
   if(rect.top<0||rect.top>innerHeight*.8||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.target.closest('button,a')&&['Enter',' '].includes(e.key))return
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    if(demo.dataset.panel==='search')return
     e.preventDefault()
     moveCaret(e.key==='ArrowLeft'?-1:1)
     return

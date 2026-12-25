@@ -33,7 +33,7 @@ function beforeCursor(){
   return note.textContent.slice(0,note.textContent.length-suffix.length)
 }
 function boosted(key,[x,y]){
-  if(!centers[key.dataset.key.toLowerCase()]||symbols)return key
+  if(!centers[key.dataset.key.toLowerCase()]||symbols||demo.dataset.panel)return key
   const step=en?39.6:36,reach=step*.18
   const [cx,cy]=centers[key.dataset.key.toLowerCase()]
   if(Math.abs(x-cx)<(step-6)*.28&&Math.abs(y-cy)<44*.28)return key
@@ -93,7 +93,8 @@ function startTouch(g){
     }
     g.before=beforeCursor()
     input(label)
-    g.original=characters(beforeCursor())
+    // In the emoji search the key edits the query, so there is no delete swipe.
+    if(!demo.dataset.panel)g.original=characters(beforeCursor())
     const repeat=()=>{
       if(gesture!==g)return
       g.repeating=true
@@ -104,6 +105,7 @@ function startTouch(g){
     return
   }
   if(key.classList.contains('space')){
+    if(demo.dataset.panel)return
     g.timer=setTimeout(()=>{g.consumed=true;demo.classList.add('tracking')},450)
     return
   }
@@ -144,6 +146,7 @@ function moveControl(g,p){
   const dx=p[0]-g.points[0][0]
   if(g.options){selectAlternate(g,dx);return true}
   if(g.key.classList.contains('space')){
+    if(demo.dataset.panel)return true
     if(Math.abs(dx)>10||g.consumed){
       clearTimeout(g.timer)
       g.consumed=true

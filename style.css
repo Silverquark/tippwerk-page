@@ -310,3 +310,53 @@ header .lang{min-width:34px}
 .gallery-controls .arrow{width:19px;height:19px}
 .small{gap:6px}
 }
+
+/* Emoji panel: fills the space of the strip and keys, so the keyboard keeps its size. */
+.emoji{display:none;position:relative;--soft:color-mix(in srgb,var(--ink) 60%,var(--bg))}
+[data-panel] .emoji{display:block}
+[data-panel=emoji] .emoji{height:65.42cqw}
+[data-panel=search] .emoji{height:20.9cqw}
+.keyboard[data-panel] .strip,[data-panel=emoji] .pad,[data-panel=search] .base{display:none}
+.keyboard .emoji button{position:static}
+.emoji button:focus-visible,.emoji-grid:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.emoji-field{position:absolute;top:2.1cqw;left:2.32cqw;right:2.32cqw;height:9.45cqw;border-radius:5cqw;background:var(--key);display:flex}
+[data-panel=search] .emoji-field{top:1.75cqw;height:8.5cqw}
+.keyboard .emoji-open{display:flex;align-items:center;flex:1;min-width:0;gap:2cqw;padding-left:4.6cqw;font-size:4.23cqw;border-radius:inherit}
+.emoji-open svg{width:4.9cqw;color:var(--soft);flex:none}
+.emoji-query{color:inherit;white-space:pre;line-height:1.4;position:relative}
+.emoji-query.empty{color:var(--soft)}
+[data-panel=search] .emoji-query:after{content:'';position:absolute;top:.2em;bottom:.2em;right:-.7cqw;width:.5cqw;border-radius:1cqw;background:var(--accent)}
+[data-panel=search] .emoji-query.empty:after{right:auto;left:-.7cqw}
+.emoji-clear{width:9cqw;color:var(--soft)}
+.emoji-clear svg{width:5cqw}
+.emoji [hidden]{display:none!important}
+.emoji-grid,.emoji-results{position:absolute;left:0;right:0;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.emoji-grid::-webkit-scrollbar,.emoji-results::-webkit-scrollbar{display:none}
+.emoji-grid{top:12.7cqw;height:42.3cqw;gap:3.5cqw;padding-inline:.75cqw}
+[data-panel=search] :is(.emoji-grid,.emoji-bar),[data-panel=emoji] .emoji-results{display:none}
+.emoji-results{top:10.7cqw;height:10.2cqw;padding-inline:.75cqw}
+.emoji-section{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,10.57cqw);grid-auto-columns:12.6cqw;width:calc(var(--columns)*12.6cqw);content-visibility:auto}
+.emoji-cell{font-size:8.3cqw;border-radius:2cqw}
+.emoji-results .emoji-cell{flex:0 0 12.6cqw;height:10.2cqw}
+.emoji-cell:active{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.emoji-hint{position:absolute;left:0;right:0;top:12.7cqw;height:42.3cqw;display:grid;place-items:center;font-size:3.75cqw;color:var(--soft);pointer-events:none}
+.emoji-hint:empty{display:none}
+[data-panel=emoji] .emoji-grid:has(~.emoji-hint:not(:empty)){opacity:.15}
+[data-panel=search] .emoji-hint{top:10.7cqw;height:10.2cqw}
+.emoji-bar{position:absolute;left:0;right:0;bottom:0;height:10.2cqw;display:flex;align-items:center;padding-inline:1.3cqw 1.2cqw}
+.emoji-bar button{height:100%;flex:1;color:var(--soft)}
+.emoji-bar svg{width:4.9cqw;height:4.9cqw}
+.keyboard .emoji-abc{flex:0 0 11.6cqw;font-size:4.23cqw;color:var(--ink)}
+.keyboard .emoji-delete{flex:0 0 11.6cqw;color:var(--ink);touch-action:none}
+.emoji-delete svg{width:6cqw;height:6cqw}
+.emoji-tab svg{box-sizing:content-box;padding:1.2cqw;border-radius:50%}
+.emoji-tab[aria-pressed=true] svg{color:var(--ink);background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.emoji-tones{position:absolute;z-index:4;display:flex;padding:1cqw;border-radius:3cqw;background:var(--key);box-shadow:0 .6cqw 3cqw #0009,inset 0 1px #ffffff30}
+.emoji-tones button{width:11cqw;height:11cqw;font-size:7.6cqw;border-radius:2cqw}
+.emoji-tones .selected{background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+[data-panel=search] .emoji-query:after{animation:caret 1s steps(1) infinite}
+.emoji-results .grow{animation:grow .3s cubic-bezier(.3,1.5,.6,1) backwards}
+}
+@keyframes caret{55%{opacity:0}}
+@keyframes grow{from{transform:scale(.2);opacity:0}}

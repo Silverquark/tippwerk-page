@@ -30,6 +30,7 @@ therefore differ from a native installation.
 - [DistilGPT2](https://huggingface.co/distilbert/distilgpt2), Apache 2.0, [Q4_0 quantization by RichardErkhov](https://huggingface.co/RichardErkhov/distilbert_-_distilgpt2-gguf).
 - Swift runtime from Swift 6.4.4, Apache 2.0 with Runtime Library Exception, see SWIFT-LICENSE.
 - Tippwerk swipe encoder with SIMD WebAssembly inference. [Training data](https://huggingface.co/datasets/futo-org/swipe.futo.org) (MIT).
+- Emoji list and English names from [gemoji](https://github.com/github/gemoji) (MIT, see GEMOJI-LICENSE), search keywords from Unicode CLDR annotations (see UNICODE-LICENSE). Rebuild with tests/build-emoji.mjs.
 - Tippwerk German model, GGUF Q4_0 with Q8 embeddings.
 
 ## German training data
