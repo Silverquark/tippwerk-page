@@ -366,6 +366,11 @@ async function commitSwipe(points,times){
     const precise=recognize(points,true)
     if(precise.length)return insert(precise.slice(0,1))
   }
+  if(quickWorker&&stage!=='elastic'&&stage!=='neural'){
+    const results=await quickSwipe(points)
+    if(pendingSwipe!==held)return
+    if(results?.length&&results[0].score>=-30)return insert(results.map(x=>swipeCase(x.word,upper)))
+  }
   // Serialize with autocorrection so the decoder sees this exact prefix.
   if(engine&&context.trim()){
     queue=queue.then(()=>engine?.(context,null)).catch(()=>{})
@@ -455,12 +460,13 @@ let dictionaryReady,worker,swipeReady=false,ready=false,extended=false,serial=0
 const waiting=new Map()
 function loadDictionary(){
   if(worker)return
-  worker=new Worker('dictionary.js?v=10'+(en?'&en':''),{type:'module'})
+  worker=new Worker('dictionary.js?v=11'+(en?'&en':''),{type:'module'})
   let resolveReady
   dictionaryReady=new Promise(resolve=>{resolveReady=resolve})
   worker.onmessage=({data})=>{
     if(data.stage){
       stage=data.stage
+      if(stage==='elastic'||stage==='neural')stopQuickWorker()
       if(data.reason)console.warn('Keyboard engine:',data.reason)
       if(stage==='swift'){syncVocabulary();predict()}
       return
@@ -636,3 +642,36 @@ function beginDemo(){
   if(!navigator.connection?.saveData&&!worker)startModel()
 }
 demo.addEventListener('pointerdown',beginDemo,{once:true})
+
+// A compact, precomputed lookup keeps cold swipes independent of Swift startup.
+let quickWorker,quickResolve
+function stopQuickWorker(){
+  quickWorker?.terminate()
+  quickWorker=null
+  quickResolve?.([])
+}
+function quickSwipe(points){
+  return new Promise(resolve=>{
+    const id=++serial
+    const timeout=setTimeout(()=>finish([]),350)
+    function finish(results){
+      if(quickResolve!==finish)return
+      clearTimeout(timeout)
+      quickResolve=null
+      resolve(results)
+    }
+    quickResolve=finish
+    quickWorker.onmessage=({data})=>{if(data.id===id)finish(data.results)}
+    quickWorker.postMessage({id,points,centers})
+  })
+}
+if(!navigator.connection?.saveData&&typeof DecompressionStream!=='undefined'){
+  const nearDemo=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return
+    nearDemo.disconnect()
+    if(stage==='elastic'||stage==='neural')return
+    quickWorker=new Worker('quick-swipe.js'+(en?'?en':''),{type:'module'})
+    quickWorker.onerror=stopQuickWorker
+  },{rootMargin:'400px'})
+  nearDemo.observe(demo)
+}

@@ -1,3 +1,4 @@
+import {glide,sample} from './geometry.js'
 import create from './latin.js'
 import {makeSwift} from './swift-engine.js'
 const en=new URL(self.location).searchParams.has('en')
@@ -23,7 +24,7 @@ async function open(index){
   loaded++
 }
 function lookup({partial,context,points,swipe}){
-  if(swipe)return glide(sample(points))
+  if(swipe)return glide(sample(points),buckets,coordinates)
   const word=codes(partial.toLowerCase()),prev=codes(context.trim().split(/\s+/).pop().slice(-46))
   if(word.length>=47)return []
   const mem=core.HEAP32
@@ -54,7 +55,7 @@ const entries=[]
 const pendingSwipes=[]
 function indexBatch(){
   const heap=core.HEAP32
-  for(let i=0;i<600;i++){
+  for(let i=0;i<6000;i++){
     token=core._next_entry(token)
     const n=heap[input+48],freq=heap[input+49]
     if(n>=2&&n<=20&&freq>0){
@@ -69,44 +70,25 @@ function indexBatch(){
     }
     if(!token){
       indexed=true
-      if(shared)prepare()
       postMessage({indexed:true})
       for(const data of pendingSwipes.splice(0))reply(data)
+      if(shared)prepare()
       return
     }
   }
   setTimeout(indexBatch,1)
 }
-function glide(points){
-  const out=[]
-  for(const [pair,entries] of buckets){
-    if(distance(points[0],coordinates[pair[0]])>43||distance(points.at(-1),coordinates[pair[1]])>43)continue
-    for(const {word,letters,freq} of entries){
-      const path=sample([...letters].map(c=>coordinates[c]))
-      let cost=0
-      for(let j=0;j<32;j++)cost+=distance(path[j],points[j])*(j===0||j===31?4:1)
-      out.push({word,error:cost/38,score:freq*.055-cost/38})
-    }
-  }
-  return out.sort((a,b)=>b.score-a.score).slice(0,3)
-}
-const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-function sample(points){
-  const lengths=[0]
-  for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+distance(points[i-1],points[i]))
-  return Array.from({length:32},(_,i)=>{
-    const d=i*lengths.at(-1)/31
-    const j=Math.max(1,lengths.findIndex(n=>n>=d))
-    const t=(d-lengths[j-1])/(lengths[j]-lengths[j-1]||1)
-    return points[j-1].map((n,k)=>n+t*(points[j][k]-n))
-  })
-}
-
-function prepare(){
+let prepared=false
+async function prepare(){
   try{
-    for(let i=0;i<entries.length;i+=4000)shared.entries(entries.slice(i,i+4000))
+    for(let i=0;i<entries.length;i+=4000){
+      await new Promise(resolve=>setTimeout(resolve,0))
+      if(!shared)return
+      shared.entries(entries.slice(i,i+4000))
+    }
     entries.length=0
     shared.warm()
+    prepared=true
     postMessage({stage:'elastic'})
     if(neuralStarted)loadNeural()
   }catch(e){fallback(e)}
@@ -139,11 +121,11 @@ function reply(data){
   if(shared){
     try{
       if(data.rank)results=shared.rank(data)
-      else if(data.swipe&&data.times){
+      else if(prepared&&data.swipe&&data.times){
         results=shared.swipe(data)
         // Straight, precise paths can be ambiguous to the neural decoder.
         // Require agreement with a close dictionary path before reordering.
-        const [match,runner]=glide(sample(data.points))
+        const [match,runner]=glide(sample(data.points),buckets,coordinates)
         if(match?.error<4&&(!runner||runner.score<match.score-3)&&
            match.word.toLowerCase()!==results[0]?.word.toLowerCase()){
           results=[{...match,source:'geometry'},...results.filter(x=>x.word!==match.word)]
