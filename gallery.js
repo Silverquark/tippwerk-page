@@ -178,12 +178,6 @@
     const text=en?'See you soon!':'Bis morgen!'
     const excerpt=scene.querySelector('.excerpt')
     excerpt.textContent=text
-    const lens=document.createElement('div')
-    lens.className='lens'
-    const line=document.createElement('b')
-    line.textContent=text
-    lens.append(line)
-    board.querySelector('.strip').append(lens)
     const finger=document.createElement('div')
     finger.className='finger'
     board.querySelector('.space').append(finger)
@@ -196,7 +190,6 @@
       finger.style.opacity=pulse(t,.02,.99)
       board.style.setProperty('--tracking',active)
       excerpt.style.setProperty('--offset',-Math.round(chars)+'ch')
-      line.style.transform='translateX(calc(-100% + '+chars+'ch))'
     }
   }
   function learning(board,scene){
