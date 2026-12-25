@@ -174,9 +174,72 @@
     }
   }
 
-  const scenes={erase,glide,hide,zones,context}
-  const durations=[4400,3700,3900,6900,6200]
-  const still=[.43,.66,.34,.196,.845]
+  function trackpad(board,scene){
+    const text=en?'See you soon!':'Bis morgen!'
+    const excerpt=scene.querySelector('.excerpt')
+    excerpt.textContent=text
+    const lens=document.createElement('div')
+    lens.className='lens'
+    const line=document.createElement('b')
+    line.textContent=text
+    lens.append(line)
+    board.querySelector('.strip').append(lens)
+    const finger=document.createElement('div')
+    finger.className='finger'
+    board.querySelector('.space').append(finger)
+    suggestions(board,en?['See','I','At']:['Bis','Ich','Um'])
+    return t=>{
+      const active=pulse(t,.08,.96)
+      const travel=ease(t,.16,.51)-ease(t,.59,.9)
+      const chars=travel*(en?9:7)
+      finger.style.left=(76-54*travel)+'%'
+      finger.style.opacity=pulse(t,.02,.99)
+      board.style.setProperty('--tracking',active)
+      excerpt.style.setProperty('--offset',-Math.round(chars)+'ch')
+      line.style.transform='translateX(calc(-100% + '+chars+'ch))'
+    }
+  }
+  function learning(board,scene){
+    const greeting=en?'Hello ':'Hallo '
+    const name='Juna'
+    const label=scene.querySelector('.salutation')
+    const finger=document.createElement('div')
+    finger.className='finger'
+    board.querySelector('.strip').append(finger)
+    const keys=board.querySelector('.pad')
+    let pressed,last
+    return t=>{
+      const round=t<.29?0:t<.58?1:2
+      const u=t-round*.29
+      const offer=round===2&&u>=.12
+      const accepted=offer&&u>=.29
+      const typed=round===2?greeting:greeting+name
+      const count=Math.min(typed.length,Math.floor(u/.019))
+      const value=accepted?greeting+name:typed.slice(0,count)
+      setText(label,value)
+      const fade=ease(u,0,.025)-ease(u,round===2?.385:.25,round===2?.42:.29)
+      label.style.opacity=fade
+      label.style.transform='translateY('+((1-fade)*-2)+'cqw)'
+      const key=count&&u<typed.length*.019+.012?typed[count-1].toLowerCase():''
+      if(pressed?.dataset.key!==key){
+        pressed?.classList.remove('pressed')
+        pressed=key===' '?keys.querySelector('.space'):key?keys.querySelector('[data-key="'+key+'"]'):null
+        pressed?.classList.add('pressed')
+      }
+      const show=offer&&!accepted
+      if(last!==show){
+        last=show
+        suggestions(board,show?['',name,'']:['','',''])
+        board.classList.toggle('learned',show)
+      }
+      finger.style.opacity=round===2?pulse(u,.2,.36):0
+      finger.style.transform='translate(-50%,-50%) scale('+(1-.32*pulse(u,.21,.36))+')'
+    }
+  }
+
+  const scenes={erase,glide,hide,zones,context,trackpad,learning}
+  const durations=[4400,3700,3900,6900,6200,4600,8300]
+  const still=[.43,.66,.34,.196,.845,.48,.78]
   const active=new Set()
   const render=cards.map(card=>{
     const board=card.querySelector('.keyboard')
