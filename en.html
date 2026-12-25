@@ -6,10 +6,11 @@
 <title>Tippwerk – Your iOS keyboard</title>
 <meta name="description" content="Type, swipe and dictate on your iPhone. Tippwerk processes your words on your device.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script defer src="ranking.js?v=9"></script>
 <script defer src="touch.js?v=11"></script>
-<script defer src="app.js?v=15"></script>
+<script defer src="app.js?v=16"></script>
+<script defer src="gallery.js?v=1"></script>
 </head>
 <body>
 <header>
@@ -39,10 +40,28 @@
 <div class="keyboard">
 
 </div></div></div></div></section>
-<section id="funktionen"><div class="copy"><div class="eyebrow">Swipe typing</div><h2>One word.<br>One <span>swipe.</span></h2><p>Glide from letter to letter. Tippwerk recognises the word and suggests what might come next.</p></div><div class="showcase" inert><div class="message">Hello<span>!</span></div><div class="keyboard"></div></div></section>
+<section id="funktionen" aria-labelledby="gallery-title">
+<div class="gallery-head"><h2 id="gallery-title">Small gestures.<br><span>Big impact.</span></h2>
+<div class="gallery-controls">
+<button class="pause" aria-label="Pause animations"></button>
+<button class="prev" aria-label="Previous feature" disabled>←</button>
+<button class="next" aria-label="Next feature">→</button>
+</div></div>
+<div class="gallery" tabindex="0" role="group" aria-labelledby="gallery-title">
+<article class="erase"><h3>Delete & restore</h3><p>Deleted too much? Slide back to restore it.</p>
+<div class="scene" inert aria-hidden="true"><div class="phrase"></div><div class="keyboard"></div></div></article>
+<article class="glide"><h3>Swipe to type</h3><p>Glide across the letters to write “Hello” in one stroke.</p>
+<div class="scene" inert aria-hidden="true"><div class="message">Hello!</div><div class="keyboard"></div></div></article>
+<article class="hide"><h3>Room for the chat</h3><p>Swipe down on the suggestions to hide the keyboard.</p>
+<div class="scene" inert aria-hidden="true"><div class="chat"><b>Coffee later?</b><b>Yes please!</b></div><div class="keyboard"></div></div></article>
+<article class="zones"><h3>A little more room</h3><p>Likely letters get a larger touch area. The keys stay right where they are.</p>
+<div class="scene" inert aria-hidden="true"><div class="phrase"></div><div class="keyboard"></div></div></article>
+<article class="context"><h3>Context matters</h3><p>The same swipe can mean two words. The AI model on your iPhone uses the start of your sentence.</p>
+<div class="scene" inert aria-hidden="true"><div class="sentence"></div><div class="sentence"></div><div class="keyboard"></div></div></article>
+</div></section>
 <section id="design"><div class="copy"><div class="eyebrow">Design</div><h2>Your <span>colours.</span></h2><p>Choose a theme for the preview and try it out on the keyboard below.</p><div class="themes"><button aria-pressed="true">Graphite</button><button aria-pressed="false">Light</button><button aria-pressed="false">Catppuccin</button></div></div><div class="showcase" inert><div class="keyboard"></div></div></section>
 <section id="privat"><div class="copy"><div class="eyebrow">Privacy</div><h2>Stays <span>with you.</span></h2><p>Autocorrect and predictions run on your iPhone. Dictation works offline too, once you download the speech model.</p></div><div class="vault" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M29 45V31a21 21 0 0 1 42 0v14"/><rect x="17" y="43" width="66" height="48" rx="12"/><path d="M50 64v9"/></svg></div></section>
-<section id="demo"><div class="copy"><div class="eyebrow">Interactive preview</div><h2>Your <span>turn.</span></h2><p>Type “Good” and hit space. Or swipe “hello”, “coffee” or “morning” across the keyboard.</p><div class="delete-tip"><strong>Swipe to delete</strong> · Drag left from ⌫ to delete, then slide right to bring the text back. Already let go? Tap ↺.</div><button id="model" aria-live="polite">Load language model · ~92 MB</button></div><div class="showcase"><div class="editor"><div id="note" role="status"></div><button id="clear" aria-label="Clear text">Clear</button></div><div class="keyboard"></div></div></section>
+<section id="demo"><div class="copy"><div class="eyebrow">Interactive preview</div><h2>Your <span>turn.</span></h2><p>Type “Good” and hit space. Or swipe “hello”, “coffee” or “morning” across the keyboard.</p><button id="model" aria-live="polite">Load language model · ~92 MB</button></div><div class="showcase"><div class="editor"><div id="note" role="status"></div><button id="clear" aria-label="Clear text">Clear</button></div><div class="keyboard"></div></div></section>
 </main>
 <footer><a href="#start" class="brand"><img src="icon.svg" width="36" alt="">Tippwerk</a><div class="actions" style="display:flex;gap:24px;align-items:center"><a href="privacy-en.html">Privacy</a><a href="https://github.com/tippwerk/tippwerk-app">GitHub</a><a href="#start">Back to top ↑</a></div></footer>
 </body></html>

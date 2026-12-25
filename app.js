@@ -112,7 +112,7 @@ function draw(board,upper=true,symbols=false){
   }
   pad.insertAdjacentHTML('beforeend','<svg class="trail" viewBox="0 0 402 216"><path/></svg>')
 }
-const demo=$('#demo .keyboard'), swipe=$('#funktionen .keyboard'), note=$('#note')
+const demo=$('#demo .keyboard'), note=$('#note')
 document.querySelectorAll('.keyboard').forEach(board=>{
   board.inert=board!==demo
   draw(board, !board.closest('#start'))
@@ -125,54 +125,6 @@ document.querySelectorAll('.themes button').forEach((button,i,all)=>{
   }
 })
 
-// Round the double L into O in one continuous turn.
-const path=swipe.querySelector('.trail path')
-path.setAttribute('d',en
-  ? 'M241 80 C190 48 102 9 102 26 S292 102 341 88 C366 81 359 59 340 26'
-  : 'M201 80 C155 72 16 65 21 81 S240 103 290 88 C310 82 309 65 309 26')
-const length=path.getTotalLength()
-const tip=document.createElementNS('http://www.w3.org/2000/svg','circle')
-tip.setAttribute('r',5)
-tip.setAttribute('fill','currentColor')
-path.parentNode.append(tip)
-let started
-const message=$('.message')
-let frame
-function animate(now){
-  started??=now
-  const phase=(now-started)%3700
-  const t=Math.min(1,Math.max(0,(phase-300)/1500))
-  const end=length*(1-Math.cos(t*Math.PI))/2
-  const point=path.getPointAtLength(end)
-  tip.setAttribute('cx',point.x)
-  tip.setAttribute('cy',point.y)
-  tip.style.opacity=phase>300&&phase<1800?1:0
-  const start=Math.max(0,end-195)+(length- Math.max(0,end-195))*Math.min(1,Math.max(0,(phase-1800)/320))
-  path.style.strokeDasharray=(end-start)+' '+(length+1)
-  path.style.strokeDashoffset=-start
-  message.style.opacity=phase<1800?0:Math.min(1,(phase-1800)/180,(3700-phase)/240)
-  message.style.transform='translateY('+((1-message.style.opacity)*12)+'px)'
-  const state=phase<300?0:t<.42?1:t<.93?2:3
-  if(swipe.dataset.state!==String(state)){
-    swipe.dataset.state=state
-    suggestions(swipe,en?[initial,['H','Hi','Hey'],['He','Help','Here'],['Help','Hello','Hey']][state]:[initial,['H','Hi','Hey'],['Ha','Halt','Halb'],['Halle','Hallo','Halli']][state])
-  }
-  frame=requestAnimationFrame(animate)
-}
-let visible=false
-function playback(){
-  cancelAnimationFrame(frame)
-  started=null
-  tip.style.opacity=0
-  swipe.dataset.state=''
-  if(!motion.matches){
-    path.removeAttribute('style')
-    message.removeAttribute('style')
-    suggestions(swipe,en?['Help','Hello','Hey']:['Halle','Hallo','Halli'])
-  }else if(visible)frame=requestAnimationFrame(animate)
-}
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;playback()}).observe(swipe)
-motion.addEventListener('change',playback)
 function scrollEffect(){
   const t=Math.min(1,scrollY/$('#start').offsetHeight)
   $('.phone').style.transform=motion.matches?'perspective(1200px) rotateY('+(-13+26*t)+'deg) rotateZ('+(8-14*t)+'deg)':'none'
